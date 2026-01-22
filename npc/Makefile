@@ -1,6 +1,9 @@
 TOPNAME = top
+NXDC_FILES = constr/top.nxdc
+
 BUILD_DIR = build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
+BIN = $(OBJ_DIR)/V$(TOPNAME)
 
 VERILATOR = verilator
 VERILATOR_FLAGS = -Wall --cc --exe --build -Mdir $(OBJ_DIR) --trace-fst
@@ -14,10 +17,12 @@ sim:
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
 	$(VERILATOR) $(VERILATOR_FLAGS) \
 		--top-module $(TOPNAME) \
-		$(VSRC) $(CSRC)
+		$(VSRC) $(CSRC) $(NVBOARD_ARCHIVE)
 	$(OBJ_DIR)/V$(TOPNAME)
+	$(BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)
 
+include $(NVBOARD_HOME)/scripts/nvboard.mk
 include ../Makefile
