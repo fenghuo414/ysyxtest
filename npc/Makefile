@@ -21,7 +21,7 @@ sim:
 		$(VSRC) $(CSRC) $(NVBOARD_ARCHIVE) \
 		$(addprefix -CFLAGS , $(CXXFLAGS)) \
 		$(addprefix -LDFLAGS , $(LDFLAGS))
-	$(BIN)
+	$(OBJ_DIR)/V$(TOPNAME)
 
 clean:
 	rm -rf $(BUILD_DIR)
