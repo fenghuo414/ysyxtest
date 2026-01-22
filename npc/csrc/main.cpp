@@ -1,6 +1,7 @@
 #include <verilated.h>
 #include "Vtop.h"
 #include <nvboard.h>
+#include <vga.h>
 
 static Vtop dut;
 
