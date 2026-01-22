@@ -1,4 +1,3 @@
-include $(NVBOARD_HOME)/scripts/nvboard.mk
 TOPNAME = top
 NXDC_FILES = constr/top.nxdc
 
@@ -12,6 +11,13 @@ VERILATOR_FLAGS = -Wall --cc --exe --build -Mdir $(OBJ_DIR)
 VSRC = $(shell find vsrc -name "*.v")
 CSRC = $(shell find csrc -name "*.cpp")
 
+# 引入 NVBoard 规则（只 include 一次）
+include $(NVBOARD_HOME)/scripts/nvboard.mk
+
+# 手动补充头文件路径（关键！）
+CXXFLAGS += -I$(NVBOARD_HOME)/include
+LDFLAGS  += -lSDL2 -lSDL2_image -lSDL2_ttf
+
 all: sim
 
 sim:
@@ -21,10 +27,9 @@ sim:
 		$(VSRC) $(CSRC) $(NVBOARD_ARCHIVE) \
 		$(addprefix -CFLAGS , $(CXXFLAGS)) \
 		$(addprefix -LDFLAGS , $(LDFLAGS))
-	$(OBJ_DIR)/V$(TOPNAME)
+	$(BIN)
 
 clean:
 	rm -rf $(BUILD_DIR)
 
-include $(NVBOARD_HOME)/scripts/nvboard.mk
 include ../Makefile
