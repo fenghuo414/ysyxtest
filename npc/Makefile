@@ -15,7 +15,7 @@ CSRC = $(shell find csrc -name "*.cpp")
 include $(NVBOARD_HOME)/scripts/nvboard.mk
 
 # 手动补充头文件路径（关键！）
-CXXFLAGS += -I$(NVBOARD_HOME)/include
+CXXFLAGS += -I$(NVBOARD_HOME)/uesr/include
 LDFLAGS  += -lSDL2 -lSDL2_image -lSDL2_ttf
 
 all: sim
