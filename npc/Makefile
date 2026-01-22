@@ -1,3 +1,4 @@
+include $(NVBOARD_HOME)/scripts/nvboard.mk
 TOPNAME = top
 NXDC_FILES = constr/top.nxdc
 
