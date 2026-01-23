@@ -1,4 +1,3 @@
-# ===================== 配置 =====================
 TOPNAME = top
 BUILD_DIR = build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
@@ -16,7 +15,6 @@ CXXFLAGS = -O3 -I$(NVBOARD_HOME)/usr/include -I/usr/include/SDL2 -D_REENTRANT \
            -DTOP_NAME="\"V$(TOPNAME)\""
 LDFLAGS  = $(NVBOARD_HOME)/build/nvboard.a -lSDL2 -lSDL2_image -lSDL2_ttf
 
-# ===================== 规则 =====================
 all: sim
 
 $(shell mkdir -p $(OBJ_DIR))
