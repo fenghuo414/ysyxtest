@@ -2,9 +2,9 @@
 /* verilator lint_off PROCASSINIT */
 
 module top(
-    input clk,          // 系统时钟
-    input ps2_clk,      // PS/2 时钟
-    input ps2_data,     // PS/2 数据
+    input clk,
+    input ps2_clk,
+    input ps2_data,
 
     output reg [6:0] seg0,
     output reg [6:0] seg1,
@@ -16,61 +16,58 @@ module top(
     output reg [6:0] seg7
 );
 
-    // ===============================
     // PS/2 接收
-    // ===============================
     reg [10:0] shift_reg = 0;
-    reg [3:0]  bit_cnt   = 0;
-    reg [7:0]  keycode   = 0;
+    reg [3:0]  bit_cnt = 0;
+    reg [7:0]  keycode = 0;
     reg        key_ready = 0;
 
     always @(negedge ps2_clk) begin
         shift_reg <= {ps2_data, shift_reg[10:1]};
-        bit_cnt   <= bit_cnt + 1;
-
+        bit_cnt <= bit_cnt + 1;
         if(bit_cnt == 10) begin
-            keycode   <= shift_reg[8:1];
+            keycode <= shift_reg[8:1];
             key_ready <= 1;
-            bit_cnt   <= 0;
-        end else begin
-            key_ready <= 0;
-        end
+            bit_cnt <= 0;
+        end else key_ready <= 0;
     end
 
-    // ===============================
-    // 按键状态机 + 去重锁
-    // ===============================
-    reg prev_f0      = 0;
-    reg key_latched  = 0;
-    reg [7:0] key_count = 0;
+    // 状态机
+    localparam IDLE = 0, DOWN = 1, WAIT_RELEASE = 2;
+    reg [1:0] state = IDLE;
 
+    reg [7:0] key_count = 0;
     reg [7:0] show_keycode = 0;
     reg show_valid = 0;
 
     always @(posedge clk) begin
         if(key_ready) begin
-            if(keycode == 8'hF0) begin
-                prev_f0 <= 1;
-            end else begin
-                if(prev_f0) begin
-                    prev_f0 <= 0;
-                    key_latched <= 0;   // 松开，解锁
-                    show_valid <= 0;
-                end else begin
-                    if(!key_latched) begin
-                        key_latched <= 1;
+            case(state)
+                IDLE: begin
+                    if(keycode != 8'hF0) begin
                         key_count <= key_count + 1;
                         show_keycode <= keycode;
                         show_valid <= 1;
+                        state <= DOWN;
                     end
                 end
-            end
+
+                DOWN: begin
+                    if(keycode == 8'hF0)
+                        state <= WAIT_RELEASE;
+                end
+
+                WAIT_RELEASE: begin
+                    if(keycode != 8'hF0) begin
+                        show_valid <= 0;
+                        state <= IDLE;
+                    end
+                end
+            endcase
         end
     end
 
-    // ===============================
-    // 数码管显示逻辑
-    // ===============================
+    // 显示
     always @(*) begin
         if(show_valid) begin
             seg0 = hex2seg(show_keycode[3:0]);
@@ -90,9 +87,6 @@ module top(
         seg7 = 7'b1111111;
     end
 
-    // ===============================
-    // HEX → 七段
-    // ===============================
     function [6:0] hex2seg(input [3:0] h);
         case(h)
             4'h0: hex2seg = 7'b0000001;
