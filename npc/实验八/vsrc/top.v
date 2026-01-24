@@ -16,19 +16,7 @@ module top(
 wire [9:0] dummy_h;
 wire [9:0] dummy_v;
 
-vga_ctrl u_vga(
-    .pclk(clk),
-    .reset(1'b0),
-    .vga_data({8'hFF,8'h00,8'h00}),
-    .h_addr(dummy_h),
-    .v_addr(dummy_v),
-    .hsync(VGA_HSYNC),
-    .vsync(VGA_VSYNC),
-    .valid(valid),
-    .vga_r(vga_r),
-    .vga_g(vga_g),
-    .vga_b(vga_b)
-);
+
 
     // ----------------------------
     // VGA 控制器参数
