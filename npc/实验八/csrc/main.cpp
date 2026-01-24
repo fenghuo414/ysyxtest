@@ -21,7 +21,7 @@ void nvboard_bind_all_pins(Vtop* top) {
 
     // VGA_BLANK_N 信号
     nvboard_bind_pin(&top->VGA_BLANK_N, 1, VGA_BLANK_N);
-
+    }
     
 
 // 单周期组合逻辑刷新
