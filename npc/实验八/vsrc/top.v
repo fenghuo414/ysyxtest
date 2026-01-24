@@ -1,5 +1,6 @@
 // top.v1
 // NVBoard VGA 全屏红色显示，避免 Verilator 警告
+/* verilator lint_off UNUSEDSIGNAL */
 
 module top(
     input        clk,         // NVBoard 主时钟
