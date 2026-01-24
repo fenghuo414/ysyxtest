@@ -1,7 +1,10 @@
-// vga_red_demo.v1 - NVBoard VGA 红屏示例，单文件实现
+// top.v
+// NVBoard VGA 顶层模块
+// 显示全屏红色
 
 module top(
-    // VGA 输出总线
+    input        clk,       // NVBoard 时钟
+    input        rst,       // 复位，高有效
     output [7:0] VGA_R,
     output [7:0] VGA_G,
     output [7:0] VGA_B,
@@ -10,26 +13,29 @@ module top(
     output       VGA_BLANK_N
 );
 
-    // ----------------------------
-    // 常量颜色数据 (全屏红)
-    // ----------------------------
-    wire [23:0] vga_data = 24'hFF0000; // R=255, G=0, B=0
+// 全屏显示红色
+wire [23:0] vga_data;
+assign vga_data = 24'hFF0000; // 红色
 
-    // ----------------------------
-    // VGA 控制器实例化
-    // ----------------------------
-    vga_ctrl u_vga(
-        .pclk(1'b0),          // NVBoard 会自动提供时钟
-        .reset(1'b0),         // NVBoard 默认不使用复位
-        .vga_data(vga_data),
-        .h_addr(), .v_addr(),
-        .hsync(VGA_HSYNC),
-        .vsync(VGA_VSYNC),
-        .valid(),
-        .vga_r(VGA_R),
-        .vga_g(VGA_G),
-        .vga_b(VGA_B)
-    );
+// VGA_BLANK_N 拉高，全屏有效
+assign VGA_BLANK_N = 1'b1;
+
+// dummy 信号防止空绑定警告
+wire [9:0] dummy_h, dummy_v;
+wire       dummy_valid;
+
+vga_ctrl u_vga(
+    .pclk(clk),
+    .reset(rst),
+    .vga_data(vga_data),
+    .h_addr(dummy_h),
+    .v_addr(dummy_v),
+    .hsync(VGA_HSYNC),
+    .vsync(VGA_VSYNC),
+    .valid(dummy_valid),
+    .vga_r(VGA_R),
+    .vga_g(VGA_G),
+    .vga_b(VGA_B)
+);
 
 endmodule
-
