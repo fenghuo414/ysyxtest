@@ -12,9 +12,9 @@ module top(
     output reg [6:0] seg3
 );
 
-    // ----------------------------
-    // 1. 同步 PS2 时钟
-    // ----------------------------
+    // ============================
+    // 1. 同步 PS2 时钟到系统时钟
+    // ============================
     reg ps2_d0 = 0, ps2_d1 = 0;
     wire ps2_negedge = ps2_d1 & ~ps2_d0;
 
@@ -23,46 +23,31 @@ module top(
         ps2_d1 <= ps2_d0;
     end
 
-    // ----------------------------
-    // 2. 接收一帧
-    // ----------------------------
-        // ----------------------------
-    // 2. 接收一帧（严格按协议采样）
-    // ----------------------------
-    reg [7:0] scan_code = 0;
-    reg [3:0] bit_cnt = 0;
-    reg ready = 0;
+    // ============================
+    // 2. 接收 11bit PS/2 帧
+    // ============================
+    reg [10:0] shift_reg = 0;
+    reg [3:0]  bit_cnt   = 0;
+    reg [7:0]  scan_code = 0;
+    reg        ready     = 0;
 
     always @(posedge clk) begin
         ready <= 0;
-
         if(ps2_negedge) begin
-            if(bit_cnt == 0) begin
-                // start bit，丢弃
-                bit_cnt <= 1;
-            end
-            else if(bit_cnt >= 1 && bit_cnt <= 8) begin
-                // 真正的数据位
-                scan_code[bit_cnt-1] <= ps2_data;
-                bit_cnt <= bit_cnt + 1;
-            end
-            else if(bit_cnt == 9) begin
-                // parity，丢弃
-                bit_cnt <= 10;
-            end
-            else if(bit_cnt == 10) begin
-                // stop bit
-                bit_cnt <= 0;
-                ready <= 1;
+            shift_reg <= {shift_reg[9:0], ps2_data};
+            bit_cnt   <= bit_cnt + 1;
+
+            if(bit_cnt == 10) begin
+                scan_code <= shift_reg[7:0]; // 只取数据位
+                ready     <= 1;
+                bit_cnt   <= 0;
             end
         end
     end
 
-
-    // ----------------------------
-    // 3. ScanCode → ASCII（极简版）
-    // 只支持 0~9, A~Z
-    // ----------------------------
+    // ============================
+    // 3. ScanCode → ASCII（最小映射）
+    // ============================
     reg [7:0] ascii = 8'h00;
 
     always @(*) begin
@@ -89,18 +74,37 @@ module top(
         endcase
     end
 
-    // ----------------------------
-    // 4. 显示
-    // seg0 seg1: 扫描码
-    // seg2 seg3: ASCII
-    // ----------------------------
-    always @(*) begin
-        seg0 = hex2seg(scan_code[3:0]);
-        seg1 = hex2seg(scan_code[7:4]);
-        seg2 = hex2seg(ascii[3:0]);
-        seg3 = hex2seg(ascii[7:4]);
+    // ============================
+    // 4. 显示控制：按下显示，松开全灭
+    // ============================
+    reg show_valid = 0;
+
+    always @(posedge clk) begin
+        if(ready) begin
+            if(scan_code == 8'hF0)
+                show_valid <= 0;   // 松开 → 灭
+            else
+                show_valid <= 1;   // 按下 → 显示
+        end
     end
 
+    always @(*) begin
+        if(show_valid) begin
+            seg0 = hex2seg(scan_code[3:0]);
+            seg1 = hex2seg(scan_code[7:4]);
+            seg2 = hex2seg(ascii[3:0]);
+            seg3 = hex2seg(ascii[7:4]);
+        end else begin
+            seg0 = 7'b1111111;
+            seg1 = 7'b1111111;
+            seg2 = 7'b1111111;
+            seg3 = 7'b1111111;
+        end
+    end
+
+    // ============================
+    // 5. HEX → 七段
+    // ============================
     function [6:0] hex2seg(input [3:0] h);
         case(h)
             4'h0: hex2seg = 7'b0000001;
