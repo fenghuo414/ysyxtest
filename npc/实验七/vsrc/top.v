@@ -34,11 +34,12 @@ module top(
     always @(posedge clk) begin
         ready <= 0;
         if(ps2_negedge) begin
-            shift_reg <= {ps2_data, shift_reg[10:1]};
+            shift_reg <= {shift_reg[9:0], ps2_data};
             bit_cnt <= bit_cnt + 1;
 
             if(bit_cnt == 10) begin
-                scan_code <= shift_reg[8:1];
+               scan_code <= shift_reg[7:0];
+
                 ready <= 1;
                 bit_cnt <= 0;
             end
