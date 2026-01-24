@@ -46,6 +46,7 @@ vmem my_vmem(
 
 endmodule
 
+/* verilator lint_off DECLFILENAME */
 module vmem(
     input [9:0] h_addr,
     input [8:0] v_addr,
@@ -61,3 +62,4 @@ end
 assign vga_data = vga_mem[{h_addr, v_addr}];
 
 endmodule
+/* verilator lint_on DECLFILENAME */
