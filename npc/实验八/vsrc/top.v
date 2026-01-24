@@ -12,10 +12,10 @@ module top(
     output       VGA_BLANK_N
 );
 
-    // dummy 信号，用于连接 VGA 控制器
+   /* verilator lint_off UNUSEDSIGNAL */
     wire [9:0] dummy_h, dummy_v;
     wire       dummy_valid;
-
+    /* verilator lint_on UNUSEDSIGNAL */
     // VGA 控制器实例
     vga_ctrl u_vga(
         .pclk(clk),
