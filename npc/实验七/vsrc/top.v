@@ -15,14 +15,13 @@ module top(
     output reg [6:0] seg6,
     output reg [6:0] seg7
 );
-/* verilator lint_off PROCASSINIT */
-/* verilator lint_off UNUSEDSIGNAL */
+
     // ===============================
     // PS/2 接收
     // ===============================
     reg [10:0] shift_reg = 0;
-    reg [3:0]  bit_cnt = 0;
-    reg [7:0]  keycode = 0;
+    reg [3:0]  bit_cnt   = 0;
+    reg [7:0]  keycode   = 0;
     reg        key_ready = 0;
 
     always @(negedge ps2_clk) begin
@@ -30,108 +29,60 @@ module top(
         bit_cnt   <= bit_cnt + 1;
 
         if(bit_cnt == 10) begin
-            keycode  <= shift_reg[8:1];
+            keycode   <= shift_reg[8:1];
             key_ready <= 1;
-            bit_cnt  <= 0;
+            bit_cnt   <= 0;
         end else begin
             key_ready <= 0;
         end
     end
 
     // ===============================
-    // F0 + 事件脉冲生成
+    // 按键状态机 + 去重锁
     // ===============================
-    reg prev_f0 = 0;
-    reg key_pulse = 0;
-
-    always @(posedge clk) begin
-        key_pulse <= 0;
-
-        if(key_ready) begin
-            if(keycode == 8'hF0)
-                prev_f0 <= 1;
-            else begin
-                if(!prev_f0)
-                    key_pulse <= 1;   // 真正按下事件
-                prev_f0 <= 0;
-            end
-        end
-    end
-
-    // ===============================
-    // 显示锁存 + 计数
-    // ===============================
-    reg show_valid = 0;
+    reg prev_f0      = 0;
+    reg key_latched  = 0;
     reg [7:0] key_count = 0;
+
     reg [7:0] show_keycode = 0;
+    reg show_valid = 0;
 
     always @(posedge clk) begin
         if(key_ready) begin
-            if(keycode == 8'hF0)
-                show_valid <= 0;
-            else if(prev_f0)
-                show_valid <= 0;
-            else begin
-                show_valid <= 1;
-                show_keycode <= keycode;  // 锁存显示内容
+            if(keycode == 8'hF0) begin
+                prev_f0 <= 1;
+            end else begin
+                if(prev_f0) begin
+                    prev_f0 <= 0;
+                    key_latched <= 0;   // 松开，解锁
+                    show_valid <= 0;
+                end else begin
+                    if(!key_latched) begin
+                        key_latched <= 1;
+                        key_count <= key_count + 1;
+                        show_keycode <= keycode;
+                        show_valid <= 1;
+                    end
+                end
             end
         end
-
-        if(key_pulse)
-            key_count <= key_count + 1;
     end
 
     // ===============================
-    // 键码 → ASCII ROM
-    // ===============================
-    reg [7:0] ascii_rom [0:255];
-    reg [7:0] ascii_out;
-
-    initial begin
-        ascii_rom[8'h45] = "0";
-        ascii_rom[8'h16] = "1";
-        ascii_rom[8'h1E] = "2";
-        ascii_rom[8'h26] = "3";
-        ascii_rom[8'h25] = "4";
-        ascii_rom[8'h2E] = "5";
-        ascii_rom[8'h36] = "6";
-        ascii_rom[8'h3D] = "7";
-        ascii_rom[8'h3E] = "8";
-        ascii_rom[8'h46] = "9";
-
-        ascii_rom[8'h1C] = "A";
-        ascii_rom[8'h32] = "B";
-        ascii_rom[8'h21] = "C";
-        ascii_rom[8'h23] = "D";
-        ascii_rom[8'h24] = "E";
-        ascii_rom[8'h2B] = "F";
-        ascii_rom[8'h34] = "G";
-        ascii_rom[8'h33] = "H";
-        ascii_rom[8'h43] = "I";
-        ascii_rom[8'h3B] = "J";
-    end
-
-    always @(*) begin
-        ascii_out = ascii_rom[show_keycode];
-    end
-
-    // ===============================
-    // 数码管显示
+    // 数码管显示逻辑
     // ===============================
     always @(*) begin
         if(show_valid) begin
             seg0 = hex2seg(show_keycode[3:0]);
             seg1 = hex2seg(show_keycode[7:4]);
-            seg2 = hex2seg(ascii_out[3:0]);
-            seg3 = hex2seg(ascii_out[7:4]);
         end else begin
             seg0 = 7'b1111111;
             seg1 = 7'b1111111;
-            seg2 = 7'b1111111;
-            seg3 = 7'b1111111;
         end
 
-        // 按键次数（高位在左）
+        seg2 = 7'b1111111;
+        seg3 = 7'b1111111;
+
         seg4 = hex2seg(key_count[3:0]);
         seg5 = hex2seg(key_count[7:4]);
 
@@ -142,8 +93,8 @@ module top(
     // ===============================
     // HEX → 七段
     // ===============================
-    function [6:0] hex2seg(input [3:0] hex);
-        case(hex)
+    function [6:0] hex2seg(input [3:0] h);
+        case(h)
             4'h0: hex2seg = 7'b0000001;
             4'h1: hex2seg = 7'b1001111;
             4'h2: hex2seg = 7'b0010010;
