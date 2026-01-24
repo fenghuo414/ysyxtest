@@ -1,3 +1,4 @@
+/* verilator lint_off UNUSEDSIGNAL */
 module top(
     input clk,
     input rst,          // 新增 reset
@@ -13,7 +14,7 @@ module top(
     output reg [6:0] seg6,
     output reg [6:0] seg7
 );
-
+/* verilator lint_off UNUSEDSIGNAL */
     // ===============================
     // PS/2 接收
     // ===============================
