@@ -43,3 +43,25 @@ always @(posedge pclk or posedge reset) begin
                 y_cnt <= 0;
             else
                 y_cnt <= y_cnt + 1;
+        end else
+            x_cnt <= x_cnt + 1;
+    end
+end
+
+// 同步信号
+assign hsync = ~(x_cnt < H_FRONT);
+assign vsync = ~(y_cnt < V_FRONT);
+
+// 有效显示
+assign valid = h_valid & v_valid;
+
+// 当前有效像素地址
+assign h_addr = h_valid ? (x_cnt - H_ACTIVE) : 0;
+assign v_addr = v_valid ? (y_cnt - V_ACTIVE) : 0;
+
+// 输出颜色
+assign vga_r = vga_data[23:16];
+assign vga_g = vga_data[15:8];
+assign vga_b = vga_data[7:0];
+
+endmodule
