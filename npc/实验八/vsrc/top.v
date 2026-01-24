@@ -21,7 +21,7 @@ wire valid;
 vga_ctrl u_vga(
     .pclk(clk),
     .reset(rst),
-    .vga_data({8'hFF, 8'h00, 8'h00}), // 全屏红色
+    .vga_data(vga_data),
     .h_addr(h_addr),
     .v_addr(v_addr),
     .hsync(VGA_HSYNC),
@@ -34,5 +34,30 @@ vga_ctrl u_vga(
 
 // NVBoard 消隐控制，避免 UNDRIVEN 警告
 assign VGA_BLANK_N = valid;
+
+wire [23:0] vga_data;
+
+// 从 resource/picture.hex 中读取像素数据，地址映射 {h_addr, v_addr[8:0]}
+vmem my_vmem(
+    .h_addr(h_addr),
+    .v_addr(v_addr[8:0]),
+    .vga_data(vga_data)
+);
+
+endmodule
+
+module vmem(
+    input [9:0] h_addr,
+    input [8:0] v_addr,
+    output [23:0] vga_data
+);
+
+reg [23:0] vga_mem [524287:0];
+
+initial begin
+    $readmemh("resource/picture.hex", vga_mem);
+end
+
+assign vga_data = vga_mem[{h_addr, v_addr}];
 
 endmodule
