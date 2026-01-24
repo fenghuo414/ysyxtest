@@ -1,4 +1,6 @@
-// top.v1
+/* verilator lint_on PINCONNECTEMPTY */
+/* verilator lint_on UNUSEDSIGNAL */
+
 module top(
     input        clk,       // NVBoard 主时钟
     input        rst,       // NVBoard 复位，高有效
