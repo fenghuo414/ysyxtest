@@ -9,94 +9,82 @@ module top(
     output reg [6:0] seg0,
     output reg [6:0] seg1,
     output reg [6:0] seg2,
-    output reg [6:0] seg3,
-    output reg [6:0] seg4,
-    output reg [6:0] seg5,
-    output reg [6:0] seg6,
-    output reg [6:0] seg7
+    output reg [6:0] seg3
 );
 
-    // 同步 PS2 时钟
-    reg ps2_clk_d0 = 0, ps2_clk_d1 = 0;
-    wire ps2_negedge = ps2_clk_d1 & ~ps2_clk_d0;
+    // ----------------------------
+    // 1. 同步 PS2 时钟
+    // ----------------------------
+    reg ps2_d0 = 0, ps2_d1 = 0;
+    wire ps2_negedge = ps2_d1 & ~ps2_d0;
 
     always @(posedge clk) begin
-        ps2_clk_d0 <= ps2_clk;
-        ps2_clk_d1 <= ps2_clk_d0;
+        ps2_d0 <= ps2_clk;
+        ps2_d1 <= ps2_d0;
     end
 
-    // 接收移位
+    // ----------------------------
+    // 2. 接收一帧
+    // ----------------------------
     reg [10:0] shift_reg = 0;
     reg [3:0]  bit_cnt = 0;
-    reg [7:0]  keycode = 0;
-    reg        key_ready = 0;
+    reg [7:0]  scan_code = 0;
+    reg        ready = 0;
 
     always @(posedge clk) begin
-        key_ready <= 0;
+        ready <= 0;
         if(ps2_negedge) begin
             shift_reg <= {ps2_data, shift_reg[10:1]};
             bit_cnt <= bit_cnt + 1;
+
             if(bit_cnt == 10) begin
-                keycode <= shift_reg[8:1];
-                key_ready <= 1;
+                scan_code <= shift_reg[8:1];
+                ready <= 1;
                 bit_cnt <= 0;
             end
         end
     end
 
-    // 状态机
-    localparam IDLE = 0, DOWN = 1, WAIT_RELEASE = 2;
-    reg [1:0] state = IDLE;
+    // ----------------------------
+    // 3. ScanCode → ASCII（极简版）
+    // 只支持 0~9, A~Z
+    // ----------------------------
+    reg [7:0] ascii = 8'h00;
 
-    reg [7:0] key_count = 0;
-    reg [7:0] show_keycode = 0;
-    reg show_valid = 0;
+    always @(*) begin
+        case(scan_code)
+            8'h45: ascii = 8'h30; // 0
+            8'h16: ascii = 8'h31;
+            8'h1E: ascii = 8'h32;
+            8'h26: ascii = 8'h33;
+            8'h25: ascii = 8'h34;
+            8'h2E: ascii = 8'h35;
+            8'h36: ascii = 8'h36;
+            8'h3D: ascii = 8'h37;
+            8'h3E: ascii = 8'h38;
+            8'h46: ascii = 8'h39; // 9
 
-    always @(posedge clk) begin
-        if(key_ready) begin
-            case(state)
-                IDLE: begin
-                    if(keycode != 8'hF0) begin
-                        key_count <= key_count + 1;
-                        show_keycode <= keycode;
-                        show_valid <= 1;
-                        state <= DOWN;
-                    end
-                end
+            8'h1C: ascii = 8'h41; // A
+            8'h32: ascii = 8'h42; // B
+            8'h21: ascii = 8'h43; // C
+            8'h23: ascii = 8'h44; // D
+            8'h24: ascii = 8'h45; // E
+            8'h2B: ascii = 8'h46; // F
 
-                DOWN: begin
-                    if(keycode == 8'hF0)
-                        state <= WAIT_RELEASE;
-                end
-
-                WAIT_RELEASE: begin
-                    if(keycode != 8'hF0) begin
-                        show_valid <= 0;
-                        state <= IDLE;
-                    end
-                end
-            endcase
-        end
+            default: ascii = 8'h00;
+        endcase
     end
 
-    // 显示
+    // ----------------------------
+    // 4. 显示
+    // seg0 seg1: 扫描码
+    // seg2 seg3: ASCII
+    // ----------------------------
     always @(*) begin
-        if(show_valid) begin
-            seg0 = hex2seg(show_keycode[3:0]);
-            seg1 = hex2seg(show_keycode[7:4]);
-        end else begin
-            seg0 = 7'b1111111;
-            seg1 = 7'b1111111;
-        end
-
-        seg2 = 7'b1111111;
-        seg3 = 7'b1111111;
-
-        seg4 = hex2seg(key_count[3:0]);
-        seg5 = hex2seg(key_count[7:4]);
-
-        seg6 = 7'b1111111;
-        seg7 = 7'b1111111;
+        seg0 = hex2seg(scan_code[3:0]);
+        seg1 = hex2seg(scan_code[7:4]);
+        seg2 = hex2seg(ascii[3:0]);
+        seg3 = hex2seg(ascii[7:4]);
     end
 
     function [6:0] hex2seg(input [3:0] h);
