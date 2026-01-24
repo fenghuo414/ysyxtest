@@ -27,7 +27,6 @@ void nvboard_bind_all_pins(Vtop* top) {
   
 }
 
-// 单周期组合逻辑刷新
 static void single_cycle() {
     dut.eval();
 }
