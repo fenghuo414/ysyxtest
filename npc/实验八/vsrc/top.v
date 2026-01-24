@@ -1,5 +1,8 @@
 // file: top.v1
 // NVBoard VGA 顶层模块示例：显示全屏红色
+/* verilator lint_off PINCONNECTEMPTY */
+/* verilator lint_off UNUSEDSIGNAL */
+
 
 module top(
     // NVBoard 主时钟输入
