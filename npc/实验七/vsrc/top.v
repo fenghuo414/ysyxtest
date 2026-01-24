@@ -9,7 +9,9 @@ module top(
     output reg [6:0] seg0,
     output reg [6:0] seg1,
     output reg [6:0] seg2,
-    output reg [6:0] seg3
+    output reg [6:0] seg3,
+    output reg [6:0] seg6,   // 高两位
+    output reg [6:0] seg7
 );
 
     // ----------------------------
@@ -35,21 +37,17 @@ module top(
 
         if(ps2_negedge) begin
             if(bit_cnt == 0) begin
-                // start bit，丢弃
-                bit_cnt <= 1;
+                bit_cnt <= 1; // start bit
             end
             else if(bit_cnt >= 1 && bit_cnt <= 8) begin
-                // 数据位
-                scan_code[bit_cnt-1] <= ps2_data;
+                scan_code[bit_cnt-1] <= ps2_data; // 数据位
                 bit_cnt <= bit_cnt + 1;
             end
             else if(bit_cnt == 9) begin
-                // parity，丢弃
-                bit_cnt <= 10;
+                bit_cnt <= 10; // parity bit
             end
             else if(bit_cnt == 10) begin
-                // stop bit
-                bit_cnt <= 0;
+                bit_cnt <= 0;  // stop bit
                 ready <= 1;
             end
         end
@@ -58,30 +56,35 @@ module top(
     // ----------------------------
     // 3. 按下 / 松开检测
     // ----------------------------
-    reg prev_f0 = 0;       // 记录是否收到 F0（松开码）
-    reg key_down = 0;      // 当前按键状态
+    reg prev_f0 = 0;
+    reg key_down = 0;
+    reg key_prev = 0;   // 用于计数上升沿
+    reg [7:0] key_count = 0;
 
     always @(posedge clk) begin
         if(ready) begin
             if(scan_code == 8'hF0) begin
-                prev_f0 <= 1;   // 下一个码是松开码
+                prev_f0 <= 1;
                 key_down <= 0;
             end else begin
                 if(prev_f0) begin
-                    // 刚松开
                     prev_f0 <= 0;
                     key_down <= 0;
                 end else begin
-                    // 按下
                     key_down <= 1;
                 end
             end
         end
+
+        // 上升沿计数（按下才加1）
+        if(key_down && !key_prev)
+            key_count <= key_count + 1;
+
+        key_prev <= key_down;
     end
 
     // ----------------------------
     // 4. ScanCode → ASCII（极简版）
-    // 只支持 0~9, A~F
     // ----------------------------
     reg [7:0] ascii = 8'h00;
 
@@ -111,9 +114,8 @@ module top(
 
     // ----------------------------
     // 5. 显示
-    // seg0 seg1: 扫描码
-    // seg2 seg3: ASCII
-    // 松开时熄灭
+    // seg0~seg3: 按键显示
+    // seg6~seg7: 按键总次数
     // ----------------------------
     always @(*) begin
         if(key_down) begin
@@ -127,6 +129,10 @@ module top(
             seg2 = 7'b1111111;
             seg3 = 7'b1111111;
         end
+
+        // 高两位显示按键次数
+        seg6 = hex2seg(key_count[3:0]);
+        seg7 = hex2seg(key_count[7:4]);
     end
 
     // ----------------------------
