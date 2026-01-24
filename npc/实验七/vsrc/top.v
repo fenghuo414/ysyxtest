@@ -24,17 +24,20 @@ module top(
     end
 
     // ----------------------------
-    // 2. 接收一帧（标准 start-bit 对齐）
+    // 2. 接收一帧
     // ----------------------------
     reg [10:0] shift_reg;
     reg [3:0] bit_cnt;
     reg [7:0] scan_code;
-    reg key_down;
+    reg key_ready;
+    reg f0_flag;  // 上一次是否收到 F0
 
     always @(posedge clk) begin
+        key_ready <= 0;
+
         if(ps2_negedge) begin
             if(bit_cnt == 0) begin
-                // 等待 start bit 为 0
+                // start bit
                 if(ps2_data == 0)
                     bit_cnt <= 1;
             end else begin
@@ -42,8 +45,14 @@ module top(
                 bit_cnt <= bit_cnt + 1;
 
                 if(bit_cnt == 10) begin
-                    scan_code <= shift_reg[8:1];
-                    key_down <= (shift_reg[8:1] != 8'hF0); // F0 表示松开
+                    // 完整一帧
+                    if(shift_reg[8:1] == 8'hF0)
+                        f0_flag <= 1;   // 下一次收到的 scan_code 是松开
+                    else begin
+                        scan_code <= shift_reg[8:1];
+                        key_ready <= 1;
+                        f0_flag <= 0;
+                    end
                     bit_cnt <= 0;
                 end
             end
@@ -51,7 +60,19 @@ module top(
     end
 
     // ----------------------------
-    // 3. ScanCode → ASCII（只支持数字+部分字母）
+    // 3. 按下 / 松开标志
+    // ----------------------------
+    reg key_down;
+
+    always @(posedge clk) begin
+        if(key_ready)
+            key_down <= ~f0_flag;  // 如果前面不是 F0，则为按下
+        else
+            key_down <= 0;
+    end
+
+    // ----------------------------
+    // 4. ScanCode → ASCII
     // ----------------------------
     reg [7:0] ascii;
 
@@ -80,10 +101,9 @@ module top(
     end
 
     // ----------------------------
-    // 4. 数码管显示
+    // 5. 数码管显示
     // seg0 seg1: scan code
     // seg2 seg3: ASCII
-    // 松开时全灭
     // ----------------------------
     always @(*) begin
         if(key_down) begin
