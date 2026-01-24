@@ -59,7 +59,8 @@ initial begin
     $readmemh("resource/picture.hex", vga_mem);
 end
 
-assign vga_data = vga_mem[{h_addr, v_addr}];
+// use row-major indexing: address = v_addr * 640 + h_addr
+assign vga_data = vga_mem[v_addr * 10'd640 + h_addr];
 
 endmodule
 /* verilator lint_on DECLFILENAME */
