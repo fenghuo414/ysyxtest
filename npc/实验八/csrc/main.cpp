@@ -3,7 +3,7 @@
 
 static Vtop dut;
 
-// 绑定端口
+// 绑定所有 VGA 端口
 void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->VGA_R, 8, VGA_R0,VGA_R1,VGA_R2,VGA_R3,VGA_R4,VGA_R5,VGA_R6,VGA_R7);
     nvboard_bind_pin(&top->VGA_G, 8, VGA_G0,VGA_G1,VGA_G2,VGA_G3,VGA_G4,VGA_G5,VGA_G6,VGA_G7);
@@ -13,20 +13,20 @@ void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->VGA_BLANK_N, 1, VGA_BLANK_N);
 }
 
-// 主循环
 int main() {
     nvboard_init();
     nvboard_bind_all_pins(&dut);
 
+    // 初始化时钟与复位
     dut.clk = 0;
-    dut.rst = 1; // 复位
+    dut.rst = 1;
     dut.eval();
     dut.rst = 0;
 
     while (1) {
         nvboard_update();
 
-        // 模拟时钟翻转
+        // 模拟像素时钟
         dut.clk = !dut.clk;
         dut.eval();
     }

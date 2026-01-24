@@ -1,5 +1,5 @@
-// file: top.v1
-// NVBoard VGA 全屏红色显示示例
+// top.v1
+// NVBoard VGA 全屏红色显示，避免 Verilator 警告
 
 module top(
     input        clk,         // NVBoard 主时钟
@@ -12,10 +12,11 @@ module top(
     output       VGA_BLANK_N
 );
 
-wire [9:0] h_addr, v_addr;
+wire [9:0] h_addr;
+wire [9:0] v_addr;
 wire valid;
 
-// VGA 控制模块实例
+// 实例化 VGA 控制器
 vga_ctrl u_vga(
     .pclk(clk),
     .reset(rst),
@@ -30,7 +31,7 @@ vga_ctrl u_vga(
     .vga_b(VGA_B)
 );
 
-// 将有效显示信号连接到 NVBoard
+// NVBoard 消隐控制，避免 UNDRIVEN 警告
 assign VGA_BLANK_N = valid;
 
 endmodule
