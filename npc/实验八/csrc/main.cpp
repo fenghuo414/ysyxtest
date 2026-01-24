@@ -22,16 +22,7 @@ void nvboard_bind_all_pins(Vtop* top) {
     // VGA_BLANK_N 信号
     nvboard_bind_pin(&top->VGA_BLANK_N, 1, VGA_BLANK_N);
 
-    // 按键和开关可以随便绑定，如果不使用可以注释掉
-    nvboard_bind_pin(&top->sw, 16, SW0, SW1, SW2, SW3, SW4, SW5, SW6, SW7,
-                                    SW8, SW9, SW10, SW11, SW12, SW13, SW14, SW15);
-
-    nvboard_bind_pin(&top->btn, 5, BTNL, BTNU, BTNC, BTND, BTNR);
-
-    // LED 输出
-    nvboard_bind_pin(&top->ledr, 16, LD0, LD1, LD2, LD3, LD4, LD5, LD6, LD7,
-                                     LD8, LD9, LD10, LD11, LD12, LD13, LD14, LD15);
-}
+    
 
 // 单周期组合逻辑刷新
 static void single_cycle() {
