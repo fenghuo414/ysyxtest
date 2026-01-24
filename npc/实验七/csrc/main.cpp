@@ -1,10 +1,10 @@
 #include <nvboard.h>
 #include "Vtop.h"   // Verilator 自动生成
 
-static Vps2_top dut;
+static Vtop dut;
 
 // 绑定所有引脚
-void nvboard_bind_all_pins(Vps2_top* top) {
+void nvboard_bind_all_pins(Vtop* top) {
 
     // ========= 输入 =========
     nvboard_bind_pin(&top->clk,      1, BTNC);     // 主时钟
