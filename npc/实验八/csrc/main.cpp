@@ -22,12 +22,16 @@ int main() {
     dut.rst = 1;
     dut.eval();
     dut.rst = 0;
+    dut.eval();
 
     while (1) {
         nvboard_update();
 
-        // 模拟像素时钟
-        dut.clk = !dut.clk;
+        // 模拟像素时钟：产生一个完整的低->高上升沿周期
+        dut.clk = 0;
+        dut.eval();
+
+        dut.clk = 1;
         dut.eval();
     }
 }
