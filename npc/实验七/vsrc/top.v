@@ -1,7 +1,8 @@
 module top(
-    input clk,          // 系统时钟
-    input ps2_clk,      // PS/2 时钟
-    input ps2_data,     // PS/2 数据
+    input clk,
+    input rst,          // 新增 reset
+    input ps2_clk,
+    input ps2_data,
 
     output reg [6:0] seg0,
     output reg [6:0] seg1,
@@ -16,62 +17,74 @@ module top(
     // ===============================
     // PS/2 接收
     // ===============================
-    reg [10:0] shift_reg = 0;
-    reg [3:0]  bit_cnt = 0;
-    reg [7:0]  keycode = 0;
-    reg        key_ready = 0;
+    reg [10:0] shift_reg;
+    reg [3:0]  bit_cnt;
+    reg [7:0]  keycode;
+    reg        key_ready;
 
-    always @(negedge ps2_clk) begin
-        shift_reg <= {ps2_data, shift_reg[10:1]};
-        bit_cnt   <= bit_cnt + 1;
-
-        if(bit_cnt == 10) begin
-            keycode  <= shift_reg[8:1];
-            key_ready <= 1;
-            bit_cnt  <= 0;
-        end else begin
+    always @(negedge ps2_clk or posedge rst) begin
+        if (rst) begin
+            shift_reg <= 0;
+            bit_cnt   <= 0;
+            keycode   <= 0;
             key_ready <= 0;
+        end else begin
+            shift_reg <= {ps2_data, shift_reg[10:1]};
+            bit_cnt   <= bit_cnt + 1;
+
+            if(bit_cnt == 10) begin
+                keycode  <= shift_reg[8:1];
+                key_ready <= 1;
+                bit_cnt  <= 0;
+            end else begin
+                key_ready <= 0;
+            end
         end
     end
 
     // ===============================
     // 按下 / 松开识别
     // ===============================
-    reg prev_f0 = 0;
-    reg key_down = 0;
-    reg key_prev = 0;
-    reg [7:0] key_count = 0;
+    reg prev_f0;
+    reg key_down;
+    reg key_prev;
+    reg [7:0] key_count;
 
-    always @(posedge clk) begin
-        if(key_ready) begin
-            if(keycode == 8'hF0) begin
-                prev_f0 <= 1;
-                key_down <= 0;
-            end else begin
-                if(prev_f0) begin
-                    prev_f0 <= 0;
-                    key_down <= 0;   // 松开
+    always @(posedge clk or posedge rst) begin
+        if (rst) begin
+            prev_f0  <= 0;
+            key_down <= 0;
+            key_prev <= 0;
+            key_count <= 0;
+        end else begin
+            if(key_ready) begin
+                if(keycode == 8'hF0) begin
+                    prev_f0 <= 1;
+                    key_down <= 0;
                 end else begin
-                    key_down <= 1;   // 按下
+                    if(prev_f0) begin
+                        prev_f0 <= 0;
+                        key_down <= 0;
+                    end else begin
+                        key_down <= 1;
+                    end
                 end
             end
+
+            if(key_down && !key_prev)
+                key_count <= key_count + 1;
+
+            key_prev <= key_down;
         end
-
-        // 上升沿计数
-        if(key_down && !key_prev)
-            key_count <= key_count + 1;
-
-        key_prev <= key_down;
     end
 
     // ===============================
-    // 键码 → ASCII ROM
+    // ASCII ROM
     // ===============================
     reg [7:0] ascii_rom [0:255];
     reg [7:0] ascii_out;
 
     initial begin
-        // 数字
         ascii_rom[8'h45] = "0";
         ascii_rom[8'h16] = "1";
         ascii_rom[8'h1E] = "2";
@@ -83,7 +96,6 @@ module top(
         ascii_rom[8'h3E] = "8";
         ascii_rom[8'h46] = "9";
 
-        // 字母 A~J
         ascii_rom[8'h1C] = "A";
         ascii_rom[8'h32] = "B";
         ascii_rom[8'h21] = "C";
@@ -101,15 +113,12 @@ module top(
     end
 
     // ===============================
-    // 数码管显示逻辑
+    // 数码管显示
     // ===============================
     always @(*) begin
         if(key_down) begin
-            // 低两位：键码
             seg0 = hex2seg(keycode[3:0]);
             seg1 = hex2seg(keycode[7:4]);
-
-            // 中两位：ASCII
             seg2 = hex2seg(ascii_out[3:0]);
             seg3 = hex2seg(ascii_out[7:4]);
         end else begin
@@ -119,11 +128,8 @@ module top(
             seg3 = 7'b1111111;
         end
 
-        // 高两位：按键总次数
         seg4 = hex2seg(key_count[3:0]);
         seg5 = hex2seg(key_count[7:4]);
-
-        // 最左两位空着
         seg6 = 7'b1111111;
         seg7 = 7'b1111111;
     end
@@ -131,8 +137,8 @@ module top(
     // ===============================
     // HEX → 七段
     // ===============================
-    function [6:0] hex2seg(input [3:0] hex);
-        case(hex)
+    function [6:0] hex2seg(input [3:0] h);
+        case(h)
             4'h0: hex2seg = 7'b0000001;
             4'h1: hex2seg = 7'b1001111;
             4'h2: hex2seg = 7'b0010010;

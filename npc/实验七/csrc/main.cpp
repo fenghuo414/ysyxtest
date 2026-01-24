@@ -10,6 +10,9 @@ void nvboard_bind_all_pins(Vps2_top* top) {
     nvboard_bind_pin(&top->clk,      1, BTNC);     // 主时钟
     nvboard_bind_pin(&top->ps2_clk,  1, PS2_CLK);  // 键盘时钟
     nvboard_bind_pin(&top->ps2_data, 1, PS2_DAT);  // 键盘数据
+    nvboard_bind_pin(&top->rst, 1, BTNU);  // 比如绑到上键
+
+
 
     // ========= 输出：8 个数码管 =========
     nvboard_bind_pin(&top->seg0, 7, SEG0A, SEG0B, SEG0C, SEG0D, SEG0E, SEG0F, SEG0G);
