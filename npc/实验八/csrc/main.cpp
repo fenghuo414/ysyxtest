@@ -23,6 +23,9 @@ void nvboard_bind_all_pins(Vtop* top) {
     // VGA 同步信号
     nvboard_bind_pin(&top->vga_hs, 1, VGA_HSYNC);
     nvboard_bind_pin(&top->vga_vs, 1, VGA_VSYNC);
+
+    nvboard_bind_pin(&top->clk, 1, CLK);
+    nvboard_bind_pin(&top->rst, 1, RST);
 }
 
 // 单周期组合逻辑刷新
