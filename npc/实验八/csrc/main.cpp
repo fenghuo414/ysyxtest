@@ -8,24 +8,23 @@ void nvboard_bind_all_pins(Vtop* top) {
     
 
     // VGA 输出端口
-    nvboard_bind_pin(&top->vga_r, 8, VGA_R0, VGA_R1, VGA_R2,
+    nvboard_bind_pin(&top->VGA_R, 8, VGA_R0, VGA_R1, VGA_R2,
                                       VGA_R3, VGA_R4, VGA_R5,
                                       VGA_R6, VGA_R7);
 
-    nvboard_bind_pin(&top->vga_g, 8, VGA_G0, VGA_G1, VGA_G2,
+    nvboard_bind_pin(&top->VGA_G, 8, VGA_G0, VGA_G1, VGA_G2,
                                       VGA_G3, VGA_G4, VGA_G5,
                                       VGA_G6, VGA_G7);
 
-    nvboard_bind_pin(&top->vga_b, 8, VGA_B0, VGA_B1, VGA_B2,
+    nvboard_bind_pin(&top->VGA_B, 8, VGA_B0, VGA_B1, VGA_B2,
                                       VGA_B3, VGA_B4, VGA_B5,
                                       VGA_B6, VGA_B7);
 
     // VGA 同步信号
-    nvboard_bind_pin(&top->vga_hs, 1, VGA_HSYNC);
-    nvboard_bind_pin(&top->vga_vs, 1, VGA_VSYNC);
+    nvboard_bind_pin(&top->VGA_HSYNC, 1, VGA_HSYNC);
+    nvboard_bind_pin(&top->VGA_VSYNC, 1, VGA_VSYNC);
 
-    nvboard_bind_pin(&top->clk, 1, NVBOARD_CLK);
-    nvboard_bind_pin(&top->rst, 1, NVBOARD_RST);
+  
 }
 
 // 单周期组合逻辑刷新
