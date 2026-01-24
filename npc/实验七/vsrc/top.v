@@ -13,69 +13,34 @@ module top(
 );
 
     // ----------------------------
-    // 1. 同步 PS2 时钟
-    // ----------------------------
-    reg ps2_d0 = 0, ps2_d1 = 0;
-    wire ps2_negedge = ps2_d1 & ~ps2_d0;
-
-    always @(posedge clk) begin
-        ps2_d0 <= ps2_clk;
-        ps2_d1 <= ps2_d0;
-    end
-
-    // ----------------------------
-    // 2. 接收一帧
+    // PS/2 接收
     // ----------------------------
     reg [10:0] shift_reg;
     reg [3:0] bit_cnt;
     reg [7:0] scan_code;
-    reg key_ready;
-    reg f0_flag;  // 上一次是否收到 F0
+    reg key_down;
+    reg f0_flag;
 
-    always @(posedge clk) begin
-        key_ready <= 0;
+    always @(negedge ps2_clk) begin
+        shift_reg <= {ps2_data, shift_reg[10:1]};
+        bit_cnt <= bit_cnt + 1;
 
-        if(ps2_negedge) begin
-            if(bit_cnt == 0) begin
-                // start bit
-                if(ps2_data == 0)
-                    bit_cnt <= 1;
+        if(bit_cnt == 10) begin
+            if(shift_reg[8:1] == 8'hF0) begin
+                f0_flag <= 1;  // 下一个键是松开
             end else begin
-                shift_reg <= {ps2_data, shift_reg[10:1]};
-                bit_cnt <= bit_cnt + 1;
-
-                if(bit_cnt == 10) begin
-                    // 完整一帧
-                    if(shift_reg[8:1] == 8'hF0)
-                        f0_flag <= 1;   // 下一次收到的 scan_code 是松开
-                    else begin
-                        scan_code <= shift_reg[8:1];
-                        key_ready <= 1;
-                        f0_flag <= 0;
-                    end
-                    bit_cnt <= 0;
-                end
+                scan_code <= shift_reg[8:1];
+                key_down <= ~f0_flag;
+                f0_flag <= 0;
             end
+            bit_cnt <= 0;
         end
     end
 
     // ----------------------------
-    // 3. 按下 / 松开标志
-    // ----------------------------
-    reg key_down;
-
-    always @(posedge clk) begin
-        if(key_ready)
-            key_down <= ~f0_flag;  // 如果前面不是 F0，则为按下
-        else
-            key_down <= 0;
-    end
-
-    // ----------------------------
-    // 4. ScanCode → ASCII
+    // ScanCode → ASCII
     // ----------------------------
     reg [7:0] ascii;
-
     always @(*) begin
         case(scan_code)
             8'h45: ascii = "0";
@@ -101,21 +66,19 @@ module top(
     end
 
     // ----------------------------
-    // 5. 数码管显示
-    // seg0 seg1: scan code
-    // seg2 seg3: ASCII
+    // 数码管显示
     // ----------------------------
-    always @(*) begin
+    always @(posedge clk) begin
         if(key_down) begin
-            seg0 = hex2seg(scan_code[3:0]);
-            seg1 = hex2seg(scan_code[7:4]);
-            seg2 = hex2seg(ascii[3:0]);
-            seg3 = hex2seg(ascii[7:4]);
+            seg0 <= hex2seg(scan_code[3:0]);
+            seg1 <= hex2seg(scan_code[7:4]);
+            seg2 <= hex2seg(ascii[3:0]);
+            seg3 <= hex2seg(ascii[7:4]);
         end else begin
-            seg0 = 7'b1111111;
-            seg1 = 7'b1111111;
-            seg2 = 7'b1111111;
-            seg3 = 7'b1111111;
+            seg0 <= 7'b1111111;
+            seg1 <= 7'b1111111;
+            seg2 <= 7'b1111111;
+            seg3 <= 7'b1111111;
         end
     end
 
