@@ -61,7 +61,7 @@ end
 
 // use row-major indexing: address = v_addr * 640 + h_addr
 wire [18:0] vmem_addr;
-assign vmem_addr = (v_addr * 10'd640) + h_addr;
+assign vmem_addr = (v_addr * 10'd640) + {9'b0, h_addr};
 assign vga_data = vga_mem[vmem_addr];
 
 endmodule
