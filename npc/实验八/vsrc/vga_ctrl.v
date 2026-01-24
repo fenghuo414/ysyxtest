@@ -1,7 +1,7 @@
 // vga_ctrl.v
 // VGA 控制器 640x480 @ 60Hz
 // 输出 RGB、HSYNC、VSYNC 和有效显示区域
-
+/* verilator lint_off UNUSED */
 module vga_ctrl (
     input        pclk,       // VGA 像素时钟，25MHz
     input        reset,      // 高有效复位

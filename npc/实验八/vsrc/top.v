@@ -1,7 +1,7 @@
 // top.v
 // NVBoard VGA 顶层模块
 // 显示全屏红色
-
+/* verilator lint_off UNUSED */
 module top(
     input        clk,       // NVBoard 时钟
     input        rst,       // 复位，高有效
