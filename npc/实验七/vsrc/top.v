@@ -16,20 +16,32 @@ module top(
     output reg [6:0] seg7
 );
 
-    // PS/2 接收
+    // 同步 PS2 时钟
+    reg ps2_clk_d0 = 0, ps2_clk_d1 = 0;
+    wire ps2_negedge = ps2_clk_d1 & ~ps2_clk_d0;
+
+    always @(posedge clk) begin
+        ps2_clk_d0 <= ps2_clk;
+        ps2_clk_d1 <= ps2_clk_d0;
+    end
+
+    // 接收移位
     reg [10:0] shift_reg = 0;
     reg [3:0]  bit_cnt = 0;
     reg [7:0]  keycode = 0;
     reg        key_ready = 0;
 
-    always @(negedge ps2_clk) begin
-        shift_reg <= {ps2_data, shift_reg[10:1]};
-        bit_cnt <= bit_cnt + 1;
-        if(bit_cnt == 10) begin
-            keycode <= shift_reg[8:1];
-            key_ready <= 1;
-            bit_cnt <= 0;
-        end else key_ready <= 0;
+    always @(posedge clk) begin
+        key_ready <= 0;
+        if(ps2_negedge) begin
+            shift_reg <= {ps2_data, shift_reg[10:1]};
+            bit_cnt <= bit_cnt + 1;
+            if(bit_cnt == 10) begin
+                keycode <= shift_reg[8:1];
+                key_ready <= 1;
+                bit_cnt <= 0;
+            end
+        end
     end
 
     // 状态机
