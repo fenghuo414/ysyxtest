@@ -26,25 +26,38 @@ module top(
     // ----------------------------
     // 2. 接收一帧
     // ----------------------------
-    reg [10:0] shift_reg = 0;
-    reg [3:0]  bit_cnt = 0;
-    reg [7:0]  scan_code = 0;
-    reg        ready = 0;
+        // ----------------------------
+    // 2. 接收一帧（严格按协议采样）
+    // ----------------------------
+    reg [7:0] scan_code = 0;
+    reg [3:0] bit_cnt = 0;
+    reg ready = 0;
 
     always @(posedge clk) begin
         ready <= 0;
+
         if(ps2_negedge) begin
-            shift_reg <= {shift_reg[9:0], ps2_data};
-            bit_cnt <= bit_cnt + 1;
-
-            if(bit_cnt == 10) begin
-               scan_code <= shift_reg[7:0];
-
-                ready <= 1;
+            if(bit_cnt == 0) begin
+                // start bit，丢弃
+                bit_cnt <= 1;
+            end
+            else if(bit_cnt >= 1 && bit_cnt <= 8) begin
+                // 真正的数据位
+                scan_code[bit_cnt-1] <= ps2_data;
+                bit_cnt <= bit_cnt + 1;
+            end
+            else if(bit_cnt == 9) begin
+                // parity，丢弃
+                bit_cnt <= 10;
+            end
+            else if(bit_cnt == 10) begin
+                // stop bit
                 bit_cnt <= 0;
+                ready <= 1;
             end
         end
     end
+
 
     // ----------------------------
     // 3. ScanCode → ASCII（极简版）
