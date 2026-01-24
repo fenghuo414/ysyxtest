@@ -1,4 +1,6 @@
 /* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off PROCASSINIT */
+
 module top(
     input clk,          // 系统时钟
     input ps2_clk,      // PS/2 时钟
@@ -13,6 +15,7 @@ module top(
     output reg [6:0] seg6,
     output reg [6:0] seg7
 );
+/* verilator lint_off PROCASSINIT */
 /* verilator lint_off UNUSEDSIGNAL */
     // ===============================
     // PS/2 接收
