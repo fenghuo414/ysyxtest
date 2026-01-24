@@ -1,9 +1,9 @@
-/* verilator lint_on PINCONNECTEMPTY */
-/* verilator lint_on UNUSEDSIGNAL */
+// file: top.v1
+// NVBoard VGA 全屏红色显示示例
 
 module top(
-    input        clk,       // NVBoard 主时钟
-    input        rst,       // NVBoard 复位，高有效
+    input        clk,         // NVBoard 主时钟
+    input        rst,         // 复位，高有效
     output [7:0] VGA_R,
     output [7:0] VGA_G,
     output [7:0] VGA_B,
@@ -12,26 +12,25 @@ module top(
     output       VGA_BLANK_N
 );
 
-   /* verilator lint_off UNUSEDSIGNAL */
-    wire [9:0] dummy_h, dummy_v;
-    wire       dummy_valid;
-    /* verilator lint_on UNUSEDSIGNAL */
-    // VGA 控制器实例
-    vga_ctrl u_vga(
-        .pclk(clk),
-        .reset(rst),
-        .vga_data({8'hFF, 8'h00, 8'h00}),  // 红色
-        .h_addr(dummy_h),
-        .v_addr(dummy_v),
-        .hsync(VGA_HSYNC),
-        .vsync(VGA_VSYNC),
-        .valid(dummy_valid),
-        .vga_r(VGA_R),
-        .vga_g(VGA_G),
-        .vga_b(VGA_B)
-    );
+wire [9:0] h_addr, v_addr;
+wire valid;
 
-    // 显示有效区域使能
-    assign VGA_BLANK_N = dummy_valid;
+// VGA 控制模块实例
+vga_ctrl u_vga(
+    .pclk(clk),
+    .reset(rst),
+    .vga_data({8'hFF, 8'h00, 8'h00}), // 全屏红色
+    .h_addr(h_addr),
+    .v_addr(v_addr),
+    .hsync(VGA_HSYNC),
+    .vsync(VGA_VSYNC),
+    .valid(valid),
+    .vga_r(VGA_R),
+    .vga_g(VGA_G),
+    .vga_b(VGA_B)
+);
+
+// 将有效显示信号连接到 NVBoard
+assign VGA_BLANK_N = valid;
 
 endmodule
