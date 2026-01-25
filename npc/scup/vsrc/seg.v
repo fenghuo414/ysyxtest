@@ -8,14 +8,19 @@ module seg(
 );
 
 
-    reg [7:0] ones;
-    reg [7:0] tens;
+    reg [3:0] ones;
+    reg [3:0] tens;
     reg [6:0] seg_low_hi;
     reg [6:0] seg_high_hi;
+    wire [7:0] tmp_ones;
+    wire [7:0] tmp_tens;
 
     always @(*) begin
-        ones = {4'd0, (value % 8'd10)};
-        tens = {4'd0, ((value / 8'd10) % 8'd10)};
+        tmp_ones = value % 8'd10;
+        tmp_tens = (value / 8'd10) % 8'd10;
+
+        ones = tmp_ones[3:0];
+        tens = tmp_tens[3:0];
 
         case (ones[3:0])
             4'd0: seg_low_hi  = 7'b1111110;
