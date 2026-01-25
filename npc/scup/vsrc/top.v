@@ -30,9 +30,9 @@ decoder dec(.instr(instr), .is_add(is_add), .is_li(is_li), .is_bne(is_bne), .ove
 assign raddr1 = over ? rd : (is_bne ? 2'b00 : rs1);
 assign raddr2 = rs2;
 
-regfile regs(.clk(clk), .rst(rst), .raddr1(raddr1), .raddr2(raddr2), .rdata1(rdata1), .rdata2(rdata2), .we(we), .waddr(waddr), .wdata(wdata));
+regfile regf(.clk(clk), .rst(rst), .raddr1(raddr1), .raddr2(raddr2), .rdata1(rdata1), .rdata2(rdata2), .we(we), .waddr(waddr), .wdata(wdata));
 
-alu alu0(.is_add(is_add), .is_li(is_li), .is_bne(is_bne), .rd(rd), .rs1(rs1), .rs2(rs2), .imm(imm), .addr1(addr1), .rdata1(rdata1), .rdata2(rdata2), .we(we), .waddr(waddr), .wdata(wdata), .branch(branch), .branch_target(branch_target));
+alu alu0(.is_add(is_add), .is_li(is_li), .is_bne(is_bne), .rd(rd), .imm(imm), .addr1(addr1), .rdata1(rdata1), .rdata2(rdata2), .we(we), .waddr(waddr), .wdata(wdata), .branch(branch), .branch_target(branch_target));
 
 pc pc0(.clk(clk), .rst(rst), .branch(branch), .branch_target(branch_target), .pc(pc_wire));
 

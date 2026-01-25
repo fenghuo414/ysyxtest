@@ -3,8 +3,6 @@ module alu(
     input         is_li,
     input         is_bne,
     input  [1:0]  rd,
-    input  [1:0]  rs1,
-    input  [1:0]  rs2,
     input  [3:0]  imm,
     input  [3:0]  addr1,
     input  [7:0]  rdata1,

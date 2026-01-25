@@ -8,16 +8,16 @@ module seg(
 );
 
 
-    reg [3:0] ones;
-    reg [3:0] tens;
+    reg [7:0] ones;
+    reg [7:0] tens;
     reg [6:0] seg_low_hi;
     reg [6:0] seg_high_hi;
 
     always @(*) begin
-        tens = (value / 10) % 10;
-        ones = value % 10;
+        tens = (value / 8'd10) % 8'd10;
+        ones = value % 8'd10;
 
-        case (ones)
+        case (ones[3:0])
             4'd0: seg_low_hi  = 7'b1111110;
             4'd1: seg_low_hi  = 7'b0110000;
             4'd2: seg_low_hi  = 7'b1101101;
@@ -31,7 +31,7 @@ module seg(
             default: seg_low_hi = 7'b0000000;
         endcase
 
-        case (tens)
+        case (tens[3:0])
             4'd0: seg_high_hi = 7'b1111110;
             4'd1: seg_high_hi = 7'b0110000;
             4'd2: seg_high_hi = 7'b1101101;

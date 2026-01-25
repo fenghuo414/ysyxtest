@@ -1,3 +1,4 @@
+/* verilator lint_off DECLFILENAME */
 module decoder(
     input  [7:0] instr,
     output reg is_add,
@@ -48,3 +49,4 @@ always @(*) begin
     endcase
 end
 endmodule
+/* verilator lint_on DECLFILENAME */

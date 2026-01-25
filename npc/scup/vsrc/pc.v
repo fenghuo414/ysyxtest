@@ -6,7 +6,7 @@ module pc(
     output reg [3:0] pc
 );
 
-always @(posedge clk) begin
+always @(posedge clk or posedge rst) begin
     if (rst)
         pc <= 0;
     else if (branch)

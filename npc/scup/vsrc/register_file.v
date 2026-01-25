@@ -1,3 +1,4 @@
+/* verilator lint_off DECLFILENAME */
 module regfile (
     input clk,
     input rst,
@@ -32,3 +33,4 @@ module regfile (
     assign rdata2 = regs[raddr2];
 
 endmodule
+/* verilator lint_on DECLFILENAME */
