@@ -58,8 +58,7 @@ end
 
 assign out_value = out_reg;
 
-// connect seven-seg driver (out_value -> two 7-seg displays)
-// seg outputs are active-low (0 点亮) to match the board's display
+
 seg seg0(.value(out_value), .seg_low(seg_low), .seg_high(seg_high));
 
 endmodule
