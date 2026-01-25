@@ -14,8 +14,8 @@ module seg(
     reg [3:0] tens;
     reg [6:0] seg_low_hi;
     reg [6:0] seg_high_hi;
-    wire [7:0] tmp_ones;
-    wire [7:0] tmp_tens;
+    reg [7:0] tmp_ones;
+    reg [7:0] tmp_tens;
 
     always @(*) begin
         tmp_ones = value % 8'd10;
