@@ -30,13 +30,12 @@ decoder dec(.instr(instr), .is_add(is_add), .is_li(is_li), .is_bne(is_bne), .ove
 assign raddr1 = over ? rd : (is_bne ? 2'b00 : rs1);
 assign raddr2 = rs2;
 
-// regfile write will be gated when halted to freeze state after `over`
+
 wire we_en = we & ~halted;
 regfile regf(.clk(clk), .rst(rst), .raddr1(raddr1), .raddr2(raddr2), .rdata1(rdata1), .rdata2(rdata2), .we(we_en), .waddr(waddr), .wdata(wdata));
 
 alu alu0(.is_add(is_add), .is_li(is_li), .is_bne(is_bne), .rd(rd), .imm(imm), .addr1(addr1), .rdata1(rdata1), .rdata2(rdata2), .we(we), .waddr(waddr), .wdata(wdata), .branch(branch), .branch_target(branch_target));
 
-// gate branching when halted so PC stops advancing
 wire branch_en = branch & ~halted;
 pc pc0(.clk(clk), .rst(rst), .branch(branch_en), .branch_target(branch_target), .pc(pc_wire));
 
@@ -47,7 +46,7 @@ always @(posedge clk or posedge rst) begin
         halted <= 1'b1;
 end
 
-// latch output when `over` occurs and keep it shown after halted
+
 reg [7:0] out_reg;
 always @(posedge clk or posedge rst) begin
     if (rst)
