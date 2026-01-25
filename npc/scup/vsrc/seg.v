@@ -1,4 +1,6 @@
 // seg.v
+/* verilator lint_off WIDTHTRUNC */
+/* verilator lint_off UNUSEDSIGNAL */
 // 将 8-bit 值转换为两位十进制并输出到两个七段显示的编码
 // 输出位顺序为 {a,b,c,d,e,f,g}，active-low（0 点亮）
 module seg(
@@ -56,3 +58,6 @@ module seg(
     end
 
 endmodule
+
+/* verilator lint_on UNUSEDSIGNAL */
+/* verilator lint_on WIDTHTRUNC */
