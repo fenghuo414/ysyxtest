@@ -14,8 +14,8 @@ module seg(
     reg [6:0] seg_high_hi;
 
     always @(*) begin
-        tens = (value / 8'd10) % 8'd10;
-        ones = value % 8'd10;
+        ones = {4'd0, (value % 8'd10)};
+        tens = {4'd0, ((value / 8'd10) % 8'd10)};
 
         case (ones[3:0])
             4'd0: seg_low_hi  = 7'b1111110;
