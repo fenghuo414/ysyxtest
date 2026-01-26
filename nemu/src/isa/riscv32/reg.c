@@ -24,8 +24,20 @@ const char *regs[] = {
 };
 
 void isa_reg_display() {
+  for (int i = 0; i < 32; i++) {
+    printf("%-4s = 0x%08x\n", regs[i], cpu.gpr[i]);
+  }
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {
-  return 0;
+   for (int i = 0; i < 32; i++) {
+    // 检查传入的寄存器名与数组中的寄存器名是否匹配
+    if (strcmp(s, regs[i]) == 0) {
+      *success = true;  
+      return cpu.gpr[i];  
+    }
+    }
+    *success = false;
+     return 0;
+    
 }
