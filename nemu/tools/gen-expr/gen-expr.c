@@ -1,22 +1,20 @@
 /***************************************************************************************
-* Copyright (c) 2014-2024 Zihao Yu, Nanjing University
-*
-* NEMU is licensed under Mulan PSL v2.
+* 生成器：随机生成 32 位无符号表达式及结果
 ***************************************************************************************/
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <assert.h>
 #include <string.h>
+#include <assert.h>
 
 #define MAX_DEPTH 5
 #define BUF_SIZE 65536
 
-// ===================== 生成器缓冲区 =====================
+// ===================== 缓冲区 =====================
 static char buf[BUF_SIZE] = {};
-static char code_buf[BUF_SIZE + 128] = {}; // a little larger than `buf`
+static char code_buf[BUF_SIZE + 128] = {};
 
 static char *code_format =
 "#include <stdio.h>\n"
@@ -26,7 +24,7 @@ static char *code_format =
 "  return 0; "
 "}";
 
-// ===================== 辅助函数 =====================
+// ===================== 工具函数 =====================
 static void gen(char c) {
     if (strlen(buf) + 2 < BUF_SIZE) {
         size_t len = strlen(buf);
@@ -37,7 +35,7 @@ static void gen(char c) {
 
 static void gen_num() {
     if (strlen(buf) + 12 >= BUF_SIZE) return;
-    unsigned int num = rand();
+    unsigned num = rand(); // 32 位无符号
     char tmp[12];
     sprintf(tmp, "%u", num);
     strcat(buf, tmp);
@@ -94,7 +92,6 @@ static void gen_rand_expr_depth(int depth) {
     }
 }
 
-// 原来的接口
 void gen_rand_expr() {
     buf[0] = '\0';
     gen_rand_expr_depth(0);
@@ -102,15 +99,11 @@ void gen_rand_expr() {
 
 // ===================== 主函数 =====================
 int main(int argc, char *argv[]) {
-    int seed = time(0);
-    srand(seed);
+    srand(time(NULL));
     int loop = 1;
-    if (argc > 1) {
-        sscanf(argv[1], "%d", &loop);
-    }
+    if (argc > 1) sscanf(argv[1], "%d", &loop);
 
-    int i;
-    for (i = 0; i < loop; i ++) {
+    for (int i = 0; i < loop; i++) {
         gen_rand_expr();
 
         sprintf(code_buf, code_format, buf);
@@ -126,12 +119,11 @@ int main(int argc, char *argv[]) {
         fp = popen("/tmp/.expr", "r");
         assert(fp != NULL);
 
-        int result;
-        ret = fscanf(fp, "%d", &result);
+        unsigned result;
+        ret = fscanf(fp, "%u", &result); // 读取 32 位无符号
         pclose(fp);
 
         printf("%u %s\n", result, buf);
     }
-
     return 0;
 }
