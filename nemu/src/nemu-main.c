@@ -34,7 +34,6 @@ int main(int argc, char *argv[]) {
             unsigned long long expected;
             char expr_str[65536];
 
-            // 拆分生成器输出：结果 + 表达式
             if (sscanf(line, "%llu %[^\n]", &expected, expr_str) != 2)
                 continue;
 
@@ -46,9 +45,7 @@ int main(int argc, char *argv[]) {
         }
 
         fclose(fp);
-
-        printf("Total: %d, Correct: %d, Accuracy: %.2f%%\n",
-               total, correct, total ? (100.0 * correct / total) : 0.0);
+        
         return 0;
     }
 
