@@ -89,6 +89,20 @@ static int cmd_x(char *args) {
   return 0;
 }
 
+static int cmd_p(char *args) {
+    bool success = true;
+    word_t result = expr(args, &success);  // expr 是求值的函数
+
+    if (success) {
+        printf("Result: %u\n", result);   // 打印求值结果
+    } else {
+        printf("Invalid expression\n");
+    }
+
+    return 0;
+}
+
+
 
 
 static int cmd_help(char *args);
@@ -104,6 +118,7 @@ static struct {
   { "si", "Step the program for N instructions", cmd_si },
   { "info", "Display information about the program", cmd_info },
   { "x", "Scan memory", cmd_x },
+  { "p", "Evaluate expression", cmd_p },
 
   /* TODO: Add more commands */
 
