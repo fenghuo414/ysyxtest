@@ -33,7 +33,7 @@ typedef struct token {
   char str[32];
 } Token;
 
-static Token tokens[32];
+static Token tokens[8192];
 static int nr_token;
 
 word_t eval(int p, int q, bool *success);
