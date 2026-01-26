@@ -77,6 +77,23 @@ static bool make_token(char *e) {
           continue;  // Skip the space and move to the next token
         }
 
+        // 如果是负号，且下一个字符是数字，则认为这是负数
+        if (type == '-' && e[position] >= '0' && e[position] <= '9') {
+          // 创建负数token
+          char negative_number[32];
+          int len = 0;
+          negative_number[len++] = '-';
+          while (e[position] >= '0' && e[position] <= '9') {
+            negative_number[len++] = e[position++];
+          }
+          negative_number[len] = '\0';
+
+          tokens[nr_token].type = TK_NUM;
+          strncpy(tokens[nr_token].str, negative_number, len);
+          nr_token++;
+          continue;
+        }
+
         // 否则，将token信息存储
         tokens[nr_token].type = type;
         strncpy(tokens[nr_token].str, substr_start, substr_len);
@@ -91,17 +108,6 @@ static bool make_token(char *e) {
       printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
       return false;
     }
-  }
-
-  // 在最后跳过所有的空白字符
-  while (e[position] == ' ' || e[position] == '\t' || e[position] == '\n') {
-    position++;
-  }
-
-  // 如果字符串还有剩余内容，则认为输入无效
-  if (e[position] != '\0') {
-    printf("Invalid expression\n");
-    return false;
   }
 
   return true;
@@ -124,6 +130,27 @@ word_t expr(char *e, bool *success) {
 
   return result;
 }
+// 检查是否是括号包围的合法表达式
+bool check_parentheses(int p, int q) {
+  // 如果表达式的长度小于2，则不能是括号表达式
+  if (q - p + 1 < 2) {
+    return false;
+  }
+
+  // 如果第一个字符是 '(' 且最后一个字符是 ')'
+  if (tokens[p].type == '(' && tokens[q].type == ')') {
+    // 检查括号内是否没有其他括号
+    int balance = 0;
+    for (int i = p + 1; i < q; i++) {
+      if (tokens[i].type == '(') balance++;
+      if (tokens[i].type == ')') balance--;
+      if (balance < 0) return false;  // 括号不匹配
+    }
+    return balance == 0;  // 如果 balance 不是 0，说明括号没有匹配
+  }
+
+  return false;
+}
 
 word_t eval(int p, int q, bool *success) {
   if (p > q) {
@@ -131,41 +158,37 @@ word_t eval(int p, int q, bool *success) {
     return 0;
   }
   else if (p == q) {
-    // 单一数字的情况
+    /* 单个token, 如果是数字，则返回其值 */
     if (tokens[p].type == TK_NUM) {
-      return strtol(tokens[p].str, NULL, 10);
-    } else {
-      *success = false;
-      return 0;
+      return atoi(tokens[p].str);  // 直接转换为整数
     }
   }
-  else if (tokens[p].type == '(' && tokens[q].type == ')') {
-    // 括号包围的情况
+  else if (check_parentheses(p, q) == true) {
+    /* 如果是括号包围的表达式，直接计算括号内的表达式 */
     return eval(p + 1, q - 1, success);
   }
   else {
-    // 找到主运算符
+    /* 寻找主运算符并递归计算子表达式 */
     int op = find_main_operator(p, q);
-    if (op == -1) {
-      *success = false;
-      return 0;
-    }
-
-    word_t val1 = eval(p, op - 1, success);  // 左侧子表达式
-    word_t val2 = eval(op + 1, q, success);  // 右侧子表达式
-
-    if (!*success) return 0;  // 如果子表达式求值失败
+    word_t val1 = eval(p, op - 1, success);
+    word_t val2 = eval(op + 1, q, success);
 
     switch (tokens[op].type) {
       case '+': return val1 + val2;
       case '-': return val1 - val2;
       case '*': return val1 * val2;
       case '/': return val1 / val2;
-      case TK_EQ: return (val1 == val2);  // 比较运算符
-      default: *success = false; return 0;
+      default:
+        *success = false;
+        return 0;
     }
   }
+
+  // 如果没有匹配的情况，返回 0
+  *success = false;
+  return 0;
 }
+
 
 int find_main_operator(int p, int q) {
   int level = 0;
