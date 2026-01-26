@@ -2,6 +2,7 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <memory/paddr.h>
 #include "sdb.h"
 
 static int is_batch_mode = false;
@@ -63,6 +64,32 @@ static int cmd_info(char *args) {
   return 0;
 }
 
+static int cmd_x(char *args) {
+  if (args == NULL) {
+    printf("Usage: x N ADDR\n");
+    return 0;
+  }
+
+  char *n_str = strtok(args, " ");
+  char *addr_str = strtok(NULL, " ");
+
+  if (n_str == NULL || addr_str == NULL) {
+    printf("Usage: x N ADDR\n");
+    return 0;
+  }
+
+  int n = strtol(n_str, NULL, 10);
+  paddr_t addr = strtol(addr_str, NULL, 16);
+
+  for (int i = 0; i < n; i++) {
+    word_t data = paddr_read(addr + i * 4, 4);
+    printf("0x%08x: 0x%08x\n", addr + i * 4, data);
+  }
+
+  return 0;
+}
+
+
 
 static int cmd_help(char *args);
 
@@ -76,6 +103,7 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
   { "si", "Step the program for N instructions", cmd_si },
   { "info", "Display information about the program", cmd_info },
+  { "x", "Scan memory", cmd_x },
 
   /* TODO: Add more commands */
 
