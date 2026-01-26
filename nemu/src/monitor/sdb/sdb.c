@@ -69,7 +69,7 @@ static int cmd_x(char *args) {
     printf("Usage: x N ADDR\n");
     return 0;
   }
-
+  
   char *n_str = strtok(args, " ");
   char *addr_str = strtok(NULL, " ");
 

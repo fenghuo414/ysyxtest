@@ -22,8 +22,8 @@
 
 enum {
   TK_NOTYPE = 256, TK_EQ,
-
-  /* TODO: Add more token types */
+  TK_NUM
+  
 
 };
 
@@ -38,7 +38,13 @@ static struct rule {
 
   {" +", TK_NOTYPE},    // spaces
   {"\\+", '+'},         // plus
-  {"==", TK_EQ},        // equal
+  {"==", TK_EQ}, 
+  {"[0-9]+", TK_NUM},
+  {"-", '-'},
+  {"\\*", '*'},
+  {"/", '/'},
+  {"\\(", '('},
+  {"\\)", ')'},
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -89,14 +95,14 @@ static bool make_token(char *e) {
 
         position += substr_len;
 
-        /* TODO: Now a new token is recognized with rules[i]. Add codes
-         * to record the token in the array `tokens'. For certain types
-         * of tokens, some extra actions should be performed.
-         */
+        int type = rules[i].token_type;
 
-        switch (rules[i].token_type) {
-          default: TODO();
-        }
+        if (type != TK_NOTYPE) {
+        tokens[nr_token].type = type;
+        strncpy(tokens[nr_token].str, substr_start, substr_len);
+        tokens[nr_token].str[substr_len] = '\0';
+        nr_token++;
+}
 
         break;
       }
@@ -117,7 +123,9 @@ word_t expr(char *e, bool *success) {
     *success = false;
     return 0;
   }
-
+  for (int i = 0; i < nr_token; i++) {
+    printf("token[%d]: type=%d, str=%s\n", i, tokens[i].type, tokens[i].str);
+  }
   /* TODO: Insert codes to evaluate the expression. */
   TODO();
 
