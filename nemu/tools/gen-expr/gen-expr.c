@@ -35,12 +35,14 @@ static void gen(char c) {
 
 static void gen_num() {
     if (strlen(buf) + 12 >= BUF_SIZE) return;
-    unsigned num = rand(); // 32 位无符号
+    unsigned num = rand();
     char tmp[12];
     sprintf(tmp, "%u", num);
     strcat(buf, tmp);
-    if (rand() % 2) strcat(buf, " ");
+    // 保证数字后有空格
+    strcat(buf, " ");
 }
+
 
 static void gen_rand_op() {
     char ops[] = "+-*/";
