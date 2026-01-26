@@ -92,8 +92,15 @@ static bool make_token(char *e) {
     }
   }
 
+  // Add handling for trailing spaces and end of expression
+  if (position < strlen(e)) {
+    printf("Invalid expression\n");
+    return false;
+  }
+
   return true;
 }
+
 
 word_t expr(char *e, bool *success) {
   if (!make_token(e)) {
