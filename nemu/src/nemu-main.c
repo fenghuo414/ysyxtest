@@ -24,6 +24,7 @@ int main(int argc, char *argv[]) {
             perror("fopen");
             return 1;
         }
+        printf("Opened input file: %s\n", input_file);
 
         char line[65536];
         int total = 0;
