@@ -16,7 +16,7 @@ unsigned expr(const char *e);
 // Token tokens[MAX_TOKEN]; // 在 expr.c 中定义
 
 int main(int argc, char *argv[]) {
-    // ====================== expr 测试模式 ======================
+    // expr 测试模式
     if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
         const char *input_file = argv[2];
         FILE *fp = fopen(input_file, "r");
@@ -30,19 +30,20 @@ int main(int argc, char *argv[]) {
         int correct = 0;
 
         while (fgets(line, sizeof(line), fp)) {
-            unsigned expected;
+            unsigned long long expected;
             char expr_str[65536];
 
             // 拆分生成器输出：结果 + 表达式
-            if (sscanf(line, "%u %[^\n]", &expected, expr_str) != 2)
+            if (sscanf(line, "%llu %[^\n]", &expected, expr_str) != 2)
                 continue;
 
-            unsigned result = expr(expr_str); // 调用你的 expr() 求值
+            unsigned result32 = expr(expr_str);  // expr 返回 32 位
             total++;
-            if (result == expected) correct++;
+            if ((unsigned)expected == result32) correct++;
             else printf("FAIL: expected=%u, got=%u, expr=%s\n",
-                        expected, result, expr_str);
+                        (unsigned)expected, result32, expr_str);
         }
+
         fclose(fp);
 
         printf("Total: %d, Correct: %d, Accuracy: %.2f%%\n",
@@ -50,7 +51,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    // ====================== NEMU 原流程 ======================
+    // NEMU 原流程
 #ifdef CONFIG_TARGET_AM
     am_init_monitor();
 #else
@@ -60,3 +61,4 @@ int main(int argc, char *argv[]) {
     engine_start();
     return is_exit_status_bad();
 }
+
