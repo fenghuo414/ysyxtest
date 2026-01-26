@@ -84,8 +84,7 @@ static bool make_token(char *e) {
   nr_token = 0;
 
   while (e[position] != '\0') {
-    /* Try all rules one by one. */
-    for (i = 0; i < NR_REGEX; i ++) {
+    for (i = 0; i < NR_REGEX; i++) {
       if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
         char *substr_start = e + position;
         int substr_len = pmatch.rm_eo;
@@ -97,13 +96,16 @@ static bool make_token(char *e) {
 
         int type = rules[i].token_type;
 
-        if (type != TK_NOTYPE) {
+        // 如果是空格，则跳过
+        if (type == TK_NOTYPE) {
+          continue;  // Skip the space and move to the next token
+        }
+
+        // 否则，将token信息存储
         tokens[nr_token].type = type;
         strncpy(tokens[nr_token].str, substr_start, substr_len);
         tokens[nr_token].str[substr_len] = '\0';
         nr_token++;
-}
-
         break;
       }
     }
