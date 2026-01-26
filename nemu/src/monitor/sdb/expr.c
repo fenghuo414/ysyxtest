@@ -78,7 +78,7 @@ static bool make_token(char *e) {
         }
 
         // 如果是负号，且下一个字符是数字，则认为这是负数
-        if (type == '-' && e[position] >= '0' && e[position] <= '9') {
+        if (type == '-' && (position == 1 || tokens[nr_token - 1].type == '(' || tokens[nr_token - 1].type == '+' || tokens[nr_token - 1].type == '-' || tokens[nr_token - 1].type == '*' || tokens[nr_token - 1].type == '/')) {
           // 创建负数token
           char negative_number[32];
           int len = 0;
