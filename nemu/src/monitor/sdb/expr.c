@@ -86,20 +86,27 @@ static bool make_token(char *e) {
       }
     }
 
+    // 如果没有匹配的规则，打印出错信息
     if (i == NR_REGEX) {
       printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
       return false;
     }
   }
 
-  // Add handling for trailing spaces and end of expression
-  if (position < strlen(e)) {
+  // 在最后跳过所有的空白字符
+  while (e[position] == ' ' || e[position] == '\t' || e[position] == '\n') {
+    position++;
+  }
+
+  // 如果字符串还有剩余内容，则认为输入无效
+  if (e[position] != '\0') {
     printf("Invalid expression\n");
     return false;
   }
 
   return true;
 }
+
 
 
 word_t expr(char *e, bool *success) {
