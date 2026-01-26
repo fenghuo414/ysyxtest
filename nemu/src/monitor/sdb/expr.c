@@ -1,41 +1,15 @@
-/***************************************************************************************
-* Copyright (c) 2014-2024 Zihao Yu, Nanjing University
-*
-* NEMU is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*          http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*
-* See the Mulan PSL v2 for more details.
-***************************************************************************************/
-
 #include <isa.h>
-
-/* We use the POSIX regex functions to process regular expressions.
- * Type 'man regex' for more information about POSIX regex functions.
- */
 #include <regex.h>
 
 enum {
   TK_NOTYPE = 256, TK_EQ,
   TK_NUM
-  
-
 };
 
 static struct rule {
   const char *regex;
   int token_type;
 } rules[] = {
-
-  /* TODO: Add more rules.
-   * Pay attention to the precedence level of different rules.
-   */
-
   {" +", TK_NOTYPE},    // spaces
   {"\\+", '+'},         // plus
   {"==", TK_EQ}, 
@@ -51,15 +25,17 @@ static struct rule {
 
 static regex_t re[NR_REGEX] = {};
 
-/* Rules are used for many times.
- * Therefore we compile them only once before any usage.
- */
+// 函数前向声明
+word_t eval(int p, int q, bool *success);
+int find_main_operator(int p, int q);
+int get_operator_priority(int op_type);
+
 void init_regex() {
   int i;
   char error_msg[128];
   int ret;
 
-  for (i = 0; i < NR_REGEX; i ++) {
+  for (i = 0; i < NR_REGEX; i++) {
     ret = regcomp(&re[i], rules[i].regex, REG_EXTENDED);
     if (ret != 0) {
       regerror(ret, &re[i], error_msg, 128);
@@ -74,7 +50,7 @@ typedef struct token {
 } Token;
 
 static Token tokens[32] __attribute__((used)) = {};
-static int nr_token __attribute__((used))  = 0;
+static int nr_token __attribute__((used)) = 0;
 
 static bool make_token(char *e) {
   int position = 0;
@@ -119,17 +95,92 @@ static bool make_token(char *e) {
   return true;
 }
 
-
 word_t expr(char *e, bool *success) {
   if (!make_token(e)) {
     *success = false;
     return 0;
   }
+
   for (int i = 0; i < nr_token; i++) {
     printf("token[%d]: type=%d, str=%s\n", i, tokens[i].type, tokens[i].str);
   }
-  /* TODO: Insert codes to evaluate the expression. */
-  TODO();
 
-  return 0;
+  // 调用递归求值函数
+  word_t result = eval(0, nr_token - 1, success);
+
+  return result;
+}
+
+word_t eval(int p, int q, bool *success) {
+  if (p > q) {
+    *success = false;
+    return 0;
+  }
+  else if (p == q) {
+    // 单一数字的情况
+    if (tokens[p].type == TK_NUM) {
+      return strtol(tokens[p].str, NULL, 10);
+    } else {
+      *success = false;
+      return 0;
+    }
+  }
+  else if (tokens[p].type == '(' && tokens[q].type == ')') {
+    // 括号包围的情况
+    return eval(p + 1, q - 1, success);
+  }
+  else {
+    // 找到主运算符
+    int op = find_main_operator(p, q);
+    if (op == -1) {
+      *success = false;
+      return 0;
+    }
+
+    word_t val1 = eval(p, op - 1, success);  // 左侧子表达式
+    word_t val2 = eval(op + 1, q, success);  // 右侧子表达式
+
+    if (!*success) return 0;  // 如果子表达式求值失败
+
+    switch (tokens[op].type) {
+      case '+': return val1 + val2;
+      case '-': return val1 - val2;
+      case '*': return val1 * val2;
+      case '/': return val1 / val2;
+      case TK_EQ: return (val1 == val2);  // 比较运算符
+      default: *success = false; return 0;
+    }
+  }
+}
+
+int find_main_operator(int p, int q) {
+  int level = 0;
+  int op_pos = -1;
+  int min_priority = 3;  // 最高优先级
+
+  // 查找运算符，优先级从低到高
+  for (int i = p; i <= q; i++) {
+    if (tokens[i].type == '(') {
+      level++;
+    } else if (tokens[i].type == ')') {
+      level--;
+    } else if (level == 0) {  // 当前是外层运算符
+      int priority = get_operator_priority(tokens[i].type);
+      if (priority <= min_priority) {
+        min_priority = priority;
+        op_pos = i;
+      }
+    }
+  }
+
+  return op_pos;
+}
+
+int get_operator_priority(int op_type) {
+  switch (op_type) {
+    case '+': case '-': return 1;
+    case '*': case '/': return 2;
+    case TK_EQ: return 0;
+    default: return 3;  // 非运算符
+  }
 }
