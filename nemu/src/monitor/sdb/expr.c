@@ -78,20 +78,25 @@ static bool make_token(char *e) {
         }
 
         // 如果是负号，且下一个字符是数字或左括号，则认为这是负数
-        if (type == '-' && (position == 1 || tokens[nr_token - 1].type == '(' || tokens[nr_token - 1].type == '+' || tokens[nr_token - 1].type == '-' || tokens[nr_token - 1].type == '*' || tokens[nr_token - 1].type == '/')) {
-          // 创建负数token
-          char negative_number[32];
-          int len = 0;
-          negative_number[len++] = '-';
-          while (e[position] >= '0' && e[position] <= '9') {
-            negative_number[len++] = e[position++];
-          }
-          negative_number[len] = '\0';
+                // 如果是负号，判断是否为负数（而非减法运算符）
+        // 负数的条件：1) 在表达式开头 或 2) 前一个token是运算符或左括号
+        if (type == '-' && (nr_token == 0 || tokens[nr_token - 1].type == '(' || tokens[nr_token - 1].type == '+' || tokens[nr_token - 1].type == '-' || tokens[nr_token - 1].type == '*' || tokens[nr_token - 1].type == '/')) {
+          // 检查负号后面是否有数字
+          if (e[position] >= '0' && e[position] <= '9') {
+            // 创建负数token
+            char negative_number[32];
+            int len = 0;
+            negative_number[len++] = '-';
+            while (e[position] >= '0' && e[position] <= '9') {
+              negative_number[len++] = e[position++];
+            }
+            negative_number[len] = '\0';
 
-          tokens[nr_token].type = TK_NUM;
-          strncpy(tokens[nr_token].str, negative_number, len);
-          nr_token++;
-          continue;
+            tokens[nr_token].type = TK_NUM;
+            strncpy(tokens[nr_token].str, negative_number, len);
+            nr_token++;
+            continue;
+          }
         }
 
         // 否则，将token信息存储
