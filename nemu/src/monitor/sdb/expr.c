@@ -124,6 +124,8 @@ bool check_parentheses(int p, int q) {
 }
 
 
+#define MASK32(x) ((word_t)(x))
+
 word_t eval(int p, int q, bool *success) {
   if (p > q) {
     *success = false;
@@ -131,8 +133,7 @@ word_t eval(int p, int q, bool *success) {
   }
   else if (p == q) {
     if (tokens[p].type == TK_NUM) {
-      return (word_t)strtoul(tokens[p].str, NULL, 10);
-
+      return MASK32(strtoul(tokens[p].str, NULL, 10));
     }
     *success = false;
     return 0;
@@ -142,33 +143,36 @@ word_t eval(int p, int q, bool *success) {
   }
   else {
     int op = find_main_operator(p, q);
-   if (op < 0) {
-   *success = false;
-   return 0;
+    if (op < 0) {
+      *success = false;
+      return 0;
     }
-    // 一元负号
+
     if (tokens[op].type == TK_NEG) {
       word_t val = eval(op+1, q, success);
-      return -val;
+      return MASK32(0 - val);
     }
 
     word_t val1 = eval(p, op-1, success);
     word_t val2 = eval(op+1, q, success);
 
     switch (tokens[op].type) {
-      case '+': return val1 + val2;
-      case '-': return val1 - val2;
-      case '*': return val1 * val2;
+      case '+': return MASK32(val1 + val2);
+      case '-': return MASK32(val1 - val2);
+      case '*': return MASK32(val1 * val2);
       case '/':
-  if (val2 == 0) {
-    *success = false;
-    return 0;
-  }
-  return val1 / val2;;
-      default: *success=false; return 0;
+        if (val2 == 0) {
+          *success = false;
+          return 0;
+        }
+        return MASK32(val1 / val2);
+      default:
+        *success = false;
+        return 0;
     }
   }
 }
+
 
 int get_operator_priority(int type) {
   switch (type) {
