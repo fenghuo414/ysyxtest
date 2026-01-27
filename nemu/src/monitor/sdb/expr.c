@@ -182,19 +182,27 @@ int get_operator_priority(int type) {
   }
 }
 
+int is_right_assoc(int type) {
+  return type == TK_NEG;   // 只有一元负号是右结合
+}
+
 int find_main_operator(int p, int q) {
   int level = 0;
   int op_pos = -1;
   int min_priority = 10;
 
-  for (int i = q; i >= p; i--) {   // 注意：从右往左
+  for (int i = q; i >= p; i--) {
     int t = tokens[i].type;
-    if (t == '(') level++;
-    else if (t == ')') level--;
+
+    if (t == ')') level++;
+    else if (t == '(') level--;
     else if (level == 0 &&
             (t=='+'||t=='-'||t=='*'||t=='/'||t==TK_NEG||t==TK_EQ)) {
+
       int prio = get_operator_priority(t);
-      if (prio < min_priority) {
+
+      if (prio < min_priority ||
+         (prio == min_priority && is_right_assoc(t))) {
         min_priority = prio;
         op_pos = i;
       }
