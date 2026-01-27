@@ -87,17 +87,20 @@ static bool make_token(char *e) {
           && pmatch.rm_so == 0) {
 
         int len = pmatch.rm_eo;
-        int type = rules[i].token_type;
+int type = rules[i].token_type;
 
-        matched = true;
-        position += len;
+if (type == TK_NOTYPE) {
+  position += len;
+  break;
+}
 
-        if (type == TK_NOTYPE) break;
+tokens[nr_token].type = type;
+strncpy(tokens[nr_token].str, e + position, len); // ★ 关键在这里
+tokens[nr_token].str[len] = '\0';
 
-        tokens[nr_token].type = type;
-        strncpy(tokens[nr_token].str, e + position - len, len);
-        tokens[nr_token].str[len] = '\0';
-        nr_token++;
+nr_token++;
+position += len;
+
         printf("type=%d str=%s\n", type, tokens[nr_token].str);
 
         break;
