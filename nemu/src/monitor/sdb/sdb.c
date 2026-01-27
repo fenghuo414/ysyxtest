@@ -128,7 +128,7 @@ int cmd_w(char *args) {
         free_wp(wp);
         return -1;
     }
-    printf("Watchpoint %d set on '%s', initial value = %d\n", wp->NO, args, wp->value);
+    printf("Watchpoint %d set on '%s', initial value = 0x%08x\n", wp->NO, args, wp->value);
 #endif
     return 0;
 }
