@@ -4,25 +4,45 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <memory/vaddr.h>
+
 
 enum {
-  TK_NOTYPE = 256, TK_EQ, TK_NUM, TK_NEG
+  TK_NOTYPE = 256,
+  TK_EQ,        // ==
+  TK_NEQ,       // !=
+  TK_AND,       // &&
+  TK_NUM,       // 十进制
+  TK_HEX,       // 十六进制
+  TK_REG,       // 寄存器 $eax
+  TK_NEG,       // 负号
+  TK_DEREF      // 指针解引用 *
 };
+
 
 static struct rule {
   const char *regex;
   int token_type;
 } rules[] = {
-  {" +", TK_NOTYPE},   // spaces
-  {"\\+", '+'},        // plus
-  {"==", TK_EQ},
-  {"[0-9]+", TK_NUM},
-  {"-", '-'},
-  {"\\*", '*'},
-  {"/", '/'},
-  {"\\(", '('},
-  {"\\)", ')'},
+  {" +", TK_NOTYPE},        // 空格
+
+  {"==", TK_EQ},           // 等于
+  {"!=", TK_NEQ},          // 不等于
+  {"&&", TK_AND},          // 逻辑与
+
+  {"\\+", '+'},            // +
+  {"-", '-'},              // -
+  {"\\*", '*'},            // *
+  {"/", '/'},              // /
+
+  {"\\(", '('},            // (
+  {"\\)", ')'},            // )
+
+  {"0[xX][0-9a-fA-F]+", TK_HEX}, // 十六进制
+  {"[0-9]+", TK_NUM},           // 十进制
+  {"\\$[a-zA-Z][a-zA-Z0-9]*", TK_REG}, // 寄存器
 };
+
 
 #define NR_REGEX (sizeof(rules) / sizeof(rules[0]))
 
@@ -59,30 +79,21 @@ static bool make_token(char *e) {
     bool matched = false;
     for (int i = 0; i < NR_REGEX; i++) {
       regmatch_t pmatch;
-      if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
+      if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 
+          && pmatch.rm_so == 0) {
+
         int len = pmatch.rm_eo;
         int type = rules[i].token_type;
 
-        if (type == TK_NOTYPE) {
-          position += len;
-          matched = true;
-          break;
-        }
+        matched = true;
+        position += len;
 
-        // 处理一元负号
-        if (type == '-' && (nr_token == 0 || tokens[nr_token-1].type=='(' ||
-            tokens[nr_token-1].type=='+' || tokens[nr_token-1].type=='-' ||
-            tokens[nr_token-1].type=='*' || tokens[nr_token-1].type=='/')) {
-          type = TK_NEG;
-        }
+        if (type == TK_NOTYPE) break;
 
         tokens[nr_token].type = type;
-        strncpy(tokens[nr_token].str, e + position, len);
+        strncpy(tokens[nr_token].str, e + position - len, len);
         tokens[nr_token].str[len] = '\0';
-
         nr_token++;
-        position += len;
-        matched = true;
         break;
       }
     }
@@ -95,16 +106,44 @@ static bool make_token(char *e) {
   return true;
 }
 
+
 word_t expr(char *e, bool *success) {
   if (!make_token(e)) {
     *success = false;
     return 0;
   }
+  for (int i = 0; i < nr_token; i++) {
+  if (tokens[i].type == '-' &&
+      (i == 0 || 
+       tokens[i-1].type == '+' ||
+       tokens[i-1].type == '-' ||
+       tokens[i-1].type == '*' ||
+       tokens[i-1].type == '/' ||
+       tokens[i-1].type == '(' ||
+       tokens[i-1].type == TK_EQ ||
+       tokens[i-1].type == TK_NEQ ||
+       tokens[i-1].type == TK_AND)) {
+    tokens[i].type = TK_NEG;
+  }
+
+  if (tokens[i].type == '*' &&
+      (i == 0 || 
+       tokens[i-1].type == '+' ||
+       tokens[i-1].type == '-' ||
+       tokens[i-1].type == '*' ||
+       tokens[i-1].type == '/' ||
+       tokens[i-1].type == '(' ||
+       tokens[i-1].type == TK_EQ ||
+       tokens[i-1].type == TK_NEQ ||
+       tokens[i-1].type == TK_AND)) {
+    tokens[i].type = TK_DEREF;
+  }
+}
 
   for (int i = 0; i < nr_token; i++) {
-   // printf("Tokens: [%s] ", tokens[i].str);
+    printf("Tokens: [%s] ", tokens[i].str);
   }
-  //printf("\n");
+  printf("\n");
 
   int32_t r = eval(0, nr_token-1, success);
   return (word_t)r; 
@@ -132,10 +171,21 @@ int32_t eval(int p, int q, bool *success) {
   }
   else if (p == q) {
     if (tokens[p].type == TK_NUM) {
-      return (int32_t)strtoul(tokens[p].str, NULL, 10);
+      return strtoul(tokens[p].str, NULL, 10);
     }
-    *success = false;
-    return 0;
+    else if (tokens[p].type == TK_HEX) {
+      return strtoul(tokens[p].str, NULL, 16);
+    }
+    else if (tokens[p].type == TK_REG) {
+      bool ok = true;
+      word_t val = isa_reg_str2val(tokens[p].str + 1, &ok);
+      if (!ok) *success = false;
+      return val;
+    }
+    else {
+      *success = false;
+      return 0;
+    }
   }
   else if (check_parentheses(p, q)) {
     return eval(p+1, q-1, success);
@@ -152,6 +202,11 @@ int32_t eval(int p, int q, bool *success) {
       return -val;
     }
 
+    if (tokens[op].type == TK_DEREF) {
+      word_t addr = eval(op+1, q, success);
+      return vaddr_read(addr, 4);
+    }
+
     int32_t val1 = eval(p, op-1, success);
     int32_t val2 = eval(op+1, q, success);
 
@@ -164,7 +219,12 @@ int32_t eval(int p, int q, bool *success) {
           *success = false;
           return 0;
         }
-        return val1 / val2;   // 有符号除法
+        return val1 / val2;
+
+      case TK_EQ:  return val1 == val2;
+      case TK_NEQ: return val1 != val2;
+      case TK_AND: return val1 && val2;
+
       default:
         *success = false;
         return 0;
@@ -173,15 +233,22 @@ int32_t eval(int p, int q, bool *success) {
 }
 
 
+
 int get_operator_priority(int type) {
   switch (type) {
-    case TK_EQ: return 0;
-    case '+': case '-': return 1;
-    case '*': case '/': return 2;
-    case TK_NEG: return 3; // 一元负号优先级最高
-    default: return 4;
+    case TK_AND: return 0;
+    case TK_EQ:
+    case TK_NEQ: return 1;
+    case '+':
+    case '-': return 2;
+    case '*':
+    case '/': return 3;
+    case TK_NEG:
+    case TK_DEREF: return 4;
+    default: return 10;
   }
 }
+
 
 int is_right_assoc(int type) {
   return type == TK_NEG;   // 只有一元负号是右结合
@@ -198,7 +265,9 @@ int find_main_operator(int p, int q) {
     if (t == ')') level++;
     else if (t == '(') level--;
     else if (level == 0 &&
-            (t=='+'||t=='-'||t=='*'||t=='/'||t==TK_NEG||t==TK_EQ)) {
+        (t=='+'||t=='-'||t=='*'||t=='/'||
+         t==TK_NEG||t==TK_DEREF||
+         t==TK_EQ||t==TK_NEQ||t==TK_AND)) {
 
       int prio = get_operator_priority(t);
 
@@ -211,6 +280,7 @@ int find_main_operator(int p, int q) {
   }
   return op_pos;
 }
+
 
 
 
