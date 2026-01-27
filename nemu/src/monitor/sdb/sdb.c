@@ -121,17 +121,14 @@ static int cmd_p(char *args) {
 int cmd_w(char *args) {
 #ifdef CONFIG_WATCHPOINT
     WP* wp = new_wp_for_expr(args);
-    bool success = true;
-    wp->value = expr(args, &success);   // 初始化初始值
-    if (!success) {
-        printf("Invalid expression for watchpoint!\n");
-        free_wp(wp);
-        return -1;
-    }
-    printf("Watchpoint %d set on '%s', initial value = 0x%08x\n", wp->NO, args, wp->value);
+    if (!wp) return -1;   // 表达式非法已经在 new_wp_for_expr 里打印过
+
+    printf("Watchpoint %d set on '%s', initial value = 0x%08x\n",
+           wp->NO, args, wp->value);
 #endif
     return 0;
 }
+
 
 static int cmd_d(char *args) {
     if (!args) { printf("Usage: d N\n"); return 0; }

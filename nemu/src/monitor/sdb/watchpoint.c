@@ -107,25 +107,19 @@ void check_watchpoints() {
         bool success = true;
         int32_t new_val = expr(wp->expr, &success);
         if (!success) {
-            printf("Watchpoint %d expression invalid!\n", wp->NO);
+            printf("Watchpoint %d: invalid expression!\n", wp->NO);
             wp = wp->next;
             continue;
         }
         if (new_val != wp->value) {
             printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
-
-            
-            if (strcmp(wp->expr, "$pc") == 0) {
-                printf("Old value = %#x, New value = %#x\n", wp->value, new_val);
-            } else {
-                printf("Old value = 0x%08x, New value = 0x%08x\n", wp->value, new_val);
-            }
-
+            printf("Old value = 0x%08x, New value = 0x%08x\n", wp->value, new_val);
             wp->value = new_val;
             nemu_state.state = NEMU_STOP;  // CPU 暂停
         }
         wp = wp->next;
     }
 }
+
 
 #endif // CONFIG_WATCHPOINT
