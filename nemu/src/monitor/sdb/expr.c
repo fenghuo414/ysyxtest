@@ -29,11 +29,9 @@ static struct rule {
   int token_type;
 } rules[] = {
   {" +", TK_NOTYPE},
-
 {"\\$[a-zA-Z][a-zA-Z0-9]*", TK_REG},
 {"0[xX][0-9a-fA-F]+", TK_HEX},
 {"[0-9]+", TK_NUM},
-
 {"==", TK_EQ},
 {"!=", TK_NEQ},
 {"&&", TK_AND},
@@ -41,14 +39,12 @@ static struct rule {
 {"<=", TK_LE},
 {">",  TK_GT},
 {"<",  TK_LT},
-
 {"\\+", '+'},
 {"-", '-'},
 {"\\*", '*'},
 {"/", '/'},
 {"\\(", '('},
 {"\\)", ')'},
-
 };
 
 
