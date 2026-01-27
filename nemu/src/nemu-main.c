@@ -66,7 +66,7 @@ int main(int argc, char *argv[]) {
 #endif
 
     engine_start();
-    //return is_exit_status_bad();
-    return 0;
+    return is_exit_status_bad();
+   
 }
 
