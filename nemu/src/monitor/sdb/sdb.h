@@ -1,40 +1,38 @@
-/***************************************************************************************
-* Copyright (c) 2014-2024 Zihao Yu, Nanjing University
-*
-* NEMU is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*          http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*
-* See the Mulan PSL v2 for more details.
-***************************************************************************************/
-
 #ifndef __SDB_H__
 #define __SDB_H__
-#ifdef CONFIG_WATCHPOINT
-typedef struct watchpoint WP;
-#endif
-
 #include <common.h>
-#ifdef CONFIG_WATCHPOINT
-WP* new_wp_for_expr(const char *e);
-void delete_wp(int no);
-void info_wp();
-void free_wp(WP *wp);
-#endif
 
+#include <stdint.h>
+#include <stdbool.h>
+
+#ifdef CONFIG_WATCHPOINT
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* watchpoint 结构体 */
+typedef struct watchpoint {
+    int NO;                 // 编号
+    char expr[128];         // 表达式
+    int32_t value;          // 上一次的值
+    struct watchpoint *next;
+} WP;
+
+/* 全局 watchpoint 链表 */
+extern WP *head;
+extern WP *free_;
+
+// 核心函数
+void check_watchpoints();              // 检查 watchpoint 是否触发
+WP* new_wp_for_expr(const char *e);    // 根据表达式创建 watchpoint
+void free_wp(WP *wp);                  // 释放 watchpoint
+void delete_wp(int no);                // 删除指定编号的 watchpoint
+void info_wp();                        // 打印所有 watchpoint
+
+#endif // CONFIG_WATCHPOINT
+
+/* expr() 函数声明，用于解析表达式 */
 word_t expr(char *e, bool *success);
 
-#endif
-#ifdef CONFIG_WATCHPOINT
-typedef struct watchpoint {
-    int NO;
-    struct watchpoint *next;
-    char expr[256];   // 存表达式
-    int value;        // 表达式求值结果
-} WP;
-#endif
+#endif // __SDB_H__

@@ -12,6 +12,10 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
+#ifdef CONFIG_WATCHPOINT
+#pragma message("WATCHPOINT ENABLED")
+#include "../../monitor/sdb/sdb.h"   // WP、check_watchpoints 声明
+#endif
 
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
@@ -47,30 +51,8 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
   check_watchpoints();   // ← 新增监视点检查
 #endif
 }
-#ifdef CONFIG_WATCHPOINT
-void check_watchpoints() {
- printf("[DEBUG] check_watchpoints called\n"); 
 
 
-    WP *wp = head;
-    while (wp) {
-        bool success = true;
-        int32_t new_val = expr(wp->expr, &success);
-        if (!success) {
-            printf("Watchpoint %d expression invalid!\n", wp->NO);
-            wp = wp->next;
-            continue;
-        }
-        if (new_val != wp->value) {
-            printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
-            printf("Old value = %d, New value = %d\n", wp->value, new_val);
-            wp->value = new_val;
-            nemu_state.state = NEMU_STOP;  // CPU 暂停
-        }
-        wp = wp->next;
-    }
-}
-#endif
 
 
 static void exec_once(Decode *s, vaddr_t pc) {
