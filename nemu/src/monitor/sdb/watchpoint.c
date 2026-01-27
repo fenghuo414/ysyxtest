@@ -71,7 +71,6 @@ WP* new_wp_for_expr(const char *e) {
         return NULL;
     }
 
-    printf("Watchpoint %d set on '%s', initial value = %d\n", wp->NO, wp->expr, wp->value);
     return wp;
 }
 
@@ -107,7 +106,7 @@ void check_watchpoints() {
         bool success = true;
         int32_t new_val = expr(wp->expr, &success);
         if (!success) {
-           
+            printf("Watchpoint %d: invalid expression!\n", wp->NO);
             wp = wp->next;
             continue;
         }
