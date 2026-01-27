@@ -36,11 +36,22 @@ word_t isa_reg_str2val(const char *s, bool *success) {
     }
 
     for (int i = 0; i < 32; i++) {
-        if (strcmp(s, regs[i]) == 0) {
+        char xname[4];
+        sprintf(xname, "x%d", i);
+        if (strcmp(s, xname) == 0) {
             *success = true;
             return cpu.gpr[i];
         }
     }
+
+    // 增加 t0~t6 别名
+    if (strcmp(s, "t0") == 0) { *success = true; return cpu.gpr[5]; }
+    if (strcmp(s, "t1") == 0) { *success = true; return cpu.gpr[6]; }
+    if (strcmp(s, "t2") == 0) { *success = true; return cpu.gpr[7]; }
+    if (strcmp(s, "t3") == 0) { *success = true; return cpu.gpr[28]; }
+    if (strcmp(s, "t4") == 0) { *success = true; return cpu.gpr[29]; }
+    if (strcmp(s, "t5") == 0) { *success = true; return cpu.gpr[30]; }
+    if (strcmp(s, "t6") == 0) { *success = true; return cpu.gpr[31]; }
 
     *success = false;
     return 0;
