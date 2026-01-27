@@ -108,36 +108,42 @@ void info_wp() {
 
 // 检查 watchpoint
 void check_watchpoints() {
+#ifdef CONFIG_WATCHPOINT
     WP *wp = head;
+
     while (wp) {
         bool success = true;
-        int32_t new_val = expr(wp->expr, &success); // 计算表达式值
+        int32_t new_val = expr(wp->expr, &success);
+
         if (!success) {
             printf("Watchpoint %d expression invalid: %s\n", wp->NO, wp->expr);
             wp = wp->next;
             continue;
         }
 
-        // 值变化触发
+        // 检查监视点值是否变化
         if (new_val != wp->value) {
             printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
             printf("Old value = 0x%x, New value = 0x%x\n", wp->value, new_val);
             wp->value = new_val;
-            nemu_state.state = NEMU_STOP;  // CPU暂停
+            nemu_state.state = NEMU_STOP; // CPU暂停
         }
 
-        // 专门处理 $pc 越界
+        // 特殊处理 $pc
         if (strcmp(wp->expr, "$pc") == 0) {
-            word_t pc = cpu.pc; // 当前 PC
+            word_t pc = cpu.pc;
+
+            // PC 超出镜像范围
             if (pc < RESET_VECTOR || pc >= RESET_VECTOR + g_img_size) {
-                printf("PC out of range! PC = 0x%08x, allowed = [0x%08x, 0x%08x)\n",
-                       pc, RESET_VECTOR, RESET_VECTOR + g_img_size);
+                printf("Error: PC out of range! PC = 0x%08x, allowed = [0x%08x, 0x%08x)\n",
+                        pc, RESET_VECTOR, RESET_VECTOR + g_img_size);
                 nemu_state.state = NEMU_STOP;
             }
         }
 
         wp = wp->next;
     }
+#endif
 }
 
 
