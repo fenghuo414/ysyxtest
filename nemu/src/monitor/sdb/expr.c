@@ -222,48 +222,41 @@ int32_t eval(int p, int q, bool *success) {
     int32_t val1 = eval(p, op-1, success);
     int32_t val2 = eval(op+1, q, success);
 
-    switch (tokens[op].type) {
-      case '+': return val1 + val2;
-      case '-': return val1 - val2;
-      case '*': return val1 * val2;
-      case '/':
-        if (val2 == 0) {
-          *success = false;
-          return 0;
-        }
-        return val1 / val2;
+ switch(tokens[op].type) {
+    case '+': return val1 + val2;
+    case '-': return val1 - val2;
+    case '*': return val1 * val2;
+    case '/': return val2==0 ? (*success=false,0) : val1/val2;
 
-      case TK_EQ:  return val1 == val2;
-      case TK_NEQ: return val1 != val2;
-      case TK_AND: return val1 && val2;
-      case TK_GT: return val1 > val2;
-      case TK_LT: return val1 < val2;
-      case TK_GE: return val1 >= val2;
-      case TK_LE: return val1 <= val2;
+    case TK_EQ: return val1 == val2;
+    case TK_NEQ: return val1 != val2;
+    case TK_AND: return val1 && val2;
 
-      default:
-        *success = false;
-        return 0;
-    }
+    case TK_LT:  return val1 < val2;
+    case TK_LE:  return val1 <= val2;
+    case TK_GT:  return val1 > val2;
+    case TK_GE:  return val1 >= val2;
+
+    default: *success = false; return 0;
+}
+
   }
 }
 
 
 
 int get_operator_priority(int type) {
-  switch (type) {
-    case TK_AND: return 0;
-    case TK_EQ:
-    case TK_NEQ: return 1;
-    case '+':
-    case '-': return 2;
-    case '*':
-    case '/': return 3;
-    case TK_NEG:
-    case TK_DEREF: return 4;
-    default: return 10;
-  }
+    switch(type) {
+        case TK_AND: return 0;    // 最低优先级
+        case TK_EQ: case TK_NEQ: return 1;
+        case TK_LT: case TK_LE: case TK_GT: case TK_GE: return 2;
+        case '+': case '-': return 3;
+        case '*': case '/': return 4;
+        case TK_NEG: case TK_DEREF: return 5; // 一元运算最高
+        default: return 6;
+    }
 }
+
 
 
 int is_right_assoc(int type) {
@@ -280,10 +273,12 @@ int find_main_operator(int p, int q) {
 
     if (t == ')') level++;
     else if (t == '(') level--;
-    else if (level == 0 &&
+   else if (level == 0 &&
         (t=='+'||t=='-'||t=='*'||t=='/'||
          t==TK_NEG||t==TK_DEREF||
-         t==TK_EQ||t==TK_NEQ||t==TK_AND)) {
+         t==TK_EQ||t==TK_NEQ||t==TK_AND||
+         t==TK_LT||t==TK_LE||t==TK_GT||t==TK_GE)) {
+
 
       int prio = get_operator_priority(t);
 
