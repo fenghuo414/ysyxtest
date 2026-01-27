@@ -49,7 +49,7 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 }
 #ifdef CONFIG_WATCHPOINT
 void check_watchpoints() {
-  printf("Watchpoint %d: old=%d, new=%d\n", wp->NO, wp->value, new_val);
+ printf("[DEBUG] check_watchpoints called\n"); 
 
 
     WP *wp = head;
