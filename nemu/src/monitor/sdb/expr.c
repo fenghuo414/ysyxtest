@@ -102,9 +102,9 @@ word_t expr(char *e, bool *success) {
   }
 
   for (int i = 0; i < nr_token; i++) {
-    printf("Tokens: [%s] ", tokens[i].str);
+   // printf("Tokens: [%s] ", tokens[i].str);
   }
-  printf("\n");
+  //printf("\n");
 
   word_t result = eval(0, nr_token-1, success);
   return result;
