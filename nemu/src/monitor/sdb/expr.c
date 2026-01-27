@@ -102,6 +102,8 @@ static bool make_token(char *e) {
         strncpy(tokens[nr_token].str, e + position - len, len);
         tokens[nr_token].str[len] = '\0';
         nr_token++;
+        printf("type=%d str=%s\n", type, tokens[nr_token].str);
+
         break;
       }
     }
