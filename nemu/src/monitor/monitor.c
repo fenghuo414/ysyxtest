@@ -12,11 +12,11 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-extern long g_img_size;
+
 #include <isa.h>
 #include <memory/paddr.h>
 
-long g_img_size = 0;
+
 
 void init_rand();
 void init_log(const char *log_file);
@@ -25,7 +25,8 @@ void init_difftest(char *ref_so_file, long img_size, int port);
 void init_device();
 void init_sdb();
 void init_disasm();
-
+extern long g_img_size;
+long g_img_size = 0; 
 static void welcome() {
   Log("Trace: %s", MUXDEF(CONFIG_TRACE, ANSI_FMT("ON", ANSI_FG_GREEN), ANSI_FMT("OFF", ANSI_FG_RED)));
   IFDEF(CONFIG_TRACE, Log("If trace is enabled, a log file will be generated "
