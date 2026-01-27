@@ -131,7 +131,8 @@ word_t eval(int p, int q, bool *success) {
   }
   else if (p == q) {
     if (tokens[p].type == TK_NUM) {
-      return atoi(tokens[p].str);
+      return (word_t)strtoul(tokens[p].str, NULL, 10);
+
     }
     *success = false;
     return 0;
