@@ -129,16 +129,16 @@ printf("[Debug] g_img_size = %d\n", g_img_size);
             wp->value = new_val;
             nemu_state.state = NEMU_STOP; // CPU暂停
         }
-
+word_t pc = cpu.pc;
         // 特殊处理 $pc
-       if (strcmp(wp->expr, "$pc") == 0) {
-    word_t pc = cpu.pc;
+if (strcmp(wp->expr, "$pc") == 0) {
     if (pc < RESET_VECTOR || pc >= RESET_VECTOR + g_img_size) {
         printf("PC out of valid program memory! Stopping CPU.\n");
         nemu_state.state = NEMU_STOP;
-        break; // 停止后不再访问非法 PC
+        return;  // <- 立即返回，阻止继续执行
     }
 }
+
 
 
         wp = wp->next;
