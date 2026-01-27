@@ -3,10 +3,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+
 void init_monitor(int, char *[]);
 void am_init_monitor();
 void engine_start();
 int is_exit_status_bad();
+void init_regex(void);
 
 
 word_t expr(char *e, bool *success);
@@ -15,6 +17,7 @@ word_t expr(char *e, bool *success);
 int main(int argc, char *argv[]) {
     // expr 测试模式
    if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
+     init_regex();
     const char *input_file = argv[2];
     FILE *fp = fopen(input_file, "r");
     if (!fp) {
