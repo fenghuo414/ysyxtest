@@ -94,10 +94,11 @@ void info_wp() {
     WP *wp = head;
     printf("Num\tExpression\tValue\n");
     while (wp) {
-        printf("%d\t%s\t%d\n", wp->NO, wp->expr, wp->value);
+        printf("%d\t%s\t0x%08x\n", wp->NO, wp->expr, wp->value);
         wp = wp->next;
     }
 }
+
 
 // 检查 watchpoint
 void check_watchpoints() {
@@ -113,7 +114,7 @@ void check_watchpoints() {
         if (new_val != wp->value) {
             printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
 
-            // 如果监视的表达式是PC或者寄存器，你想显示16进制
+            
             if (strcmp(wp->expr, "$pc") == 0) {
                 printf("Old value = %#x, New value = %#x\n", wp->value, new_val);
             } else {
