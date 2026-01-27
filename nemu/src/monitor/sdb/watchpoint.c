@@ -117,7 +117,7 @@ void check_watchpoints() {
             if (strcmp(wp->expr, "$pc") == 0) {
                 printf("Old value = %#x, New value = %#x\n", wp->value, new_val);
             } else {
-                printf("Old value = %d, New value = %d\n", wp->value, new_val);
+                printf("Old value = 0x%08x, New value = 0x%08x\n", wp->value, new_val);
             }
 
             wp->value = new_val;
