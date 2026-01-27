@@ -8,13 +8,9 @@ void am_init_monitor();
 void engine_start();
 int is_exit_status_bad();
 
-// 你实现的表达式求值函数
+
 word_t expr(char *e, bool *success);
 
-
-// token 数组大小修改示例（放在 expr.c 或对应头文件中）
-
-// Token tokens[MAX_TOKEN]; // 在 expr.c 中定义
 
 int main(int argc, char *argv[]) {
     // expr 测试模式
