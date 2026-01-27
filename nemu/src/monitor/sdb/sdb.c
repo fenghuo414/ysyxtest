@@ -94,11 +94,10 @@ static int cmd_p(char *args) {
     word_t result = expr(args, &success);  // expr 是求值的函数
 
     if (success) {
-      printf("Result: %d\n", (int32_t)result);   // 打印求值结果
+      printf("Result: %#x\n", (int32_t)result);   // 打印求值结果
     } else {
         printf("Invalid expression\n");
     }
-
     return 0;
 }
 
