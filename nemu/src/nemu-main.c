@@ -9,7 +9,8 @@ void engine_start();
 int is_exit_status_bad();
 
 // 你实现的表达式求值函数
-unsigned expr(const char *e);
+word_t expr(char *e, bool *success);
+
 
 // token 数组大小修改示例（放在 expr.c 或对应头文件中）
 
@@ -17,37 +18,42 @@ unsigned expr(const char *e);
 
 int main(int argc, char *argv[]) {
     // expr 测试模式
-    if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
-        const char *input_file = argv[2];
-        FILE *fp = fopen(input_file, "r");
-        if (!fp) {
-            perror("fopen");
-            return 1;
-        }
-        printf("Opened input file: %s\n", input_file);
-
-        char line[65536];
-        int total = 0;
-        int correct = 0;
-
-        while (fgets(line, sizeof(line), fp)) {
-            unsigned long long expected;
-            char expr_str[65536];
-
-            if (sscanf(line, "%llu %[^\n]", &expected, expr_str) != 2)
-                continue;
-
-            unsigned result32 = expr(expr_str);  // expr 返回 32 位
-            total++;
-            if ((unsigned)expected == result32) correct++;
-            else printf("FAIL: expected=%u, got=%u, expr=%s\n",
-                        (unsigned)expected, result32, expr_str);
-        }
-
-        fclose(fp);
-        
-        return 0;
+   if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
+    const char *input_file = argv[2];
+    FILE *fp = fopen(input_file, "r");
+    if (!fp) {
+        perror("fopen");
+        return 1;
     }
+    printf("Opened input file: %s\n", input_file);
+
+    char line[65536];
+    int total = 0;
+    int correct = 0;
+
+    while (fgets(line, sizeof(line), fp)) {
+        unsigned long long expected;
+        char expr_str[65536];
+
+        if (sscanf(line, "%llu %[^\n]", &expected, expr_str) != 2)
+            continue;
+
+        bool success = true;
+        unsigned result32 = expr(expr_str, &success);  // <-- 修正
+        total++;
+        if (!success) {
+            printf("EXPR EVAL FAILED: %s\n", expr_str);
+            continue;
+        }
+        if ((unsigned)expected == result32) correct++;
+        else printf("FAIL: expected=%u, got=%u, expr=%s\n",
+                    (unsigned)expected, result32, expr_str);
+    }
+
+    fclose(fp);
+    printf("Total: %d, Correct: %d\n", total, correct);
+    return 0;
+}
 
     // NEMU 原流程
 #ifdef CONFIG_TARGET_AM
