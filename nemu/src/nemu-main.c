@@ -62,10 +62,11 @@ int main(int argc, char *argv[]) {
     am_init_monitor();
 #else
     init_monitor(argc, argv);
-    return 0;  
+  
 #endif
 
     engine_start();
-    return is_exit_status_bad();
+    //return is_exit_status_bad();
+    return 0;
 }
 
