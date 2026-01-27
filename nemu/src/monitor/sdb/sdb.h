@@ -15,8 +15,17 @@
 
 #ifndef __SDB_H__
 #define __SDB_H__
+#ifdef CONFIG_WATCHPOINT
+typedef struct watchpoint WP;
+#endif
 
 #include <common.h>
+#ifdef CONFIG_WATCHPOINT
+WP* new_wp_for_expr(const char *e);
+void delete_wp(int no);
+void info_wp();
+void free_wp(WP *wp);
+#endif
 
 word_t expr(char *e, bool *success);
 
