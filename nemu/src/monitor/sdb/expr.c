@@ -36,7 +36,7 @@ typedef struct token {
 static Token tokens[8192];
 static int nr_token;
 
-uint64_t eval(int p, int q, bool *success);
+int32_t eval(int p, int q, bool *success);
 int find_main_operator(int p, int q);
 int get_operator_priority(int type);
 
@@ -106,8 +106,8 @@ word_t expr(char *e, bool *success) {
   }
   //printf("\n");
 
-  uint64_t result = eval(0, nr_token-1, success);
-  return (word_t)result;
+  int32_t r = eval(0, nr_token-1, success);
+  return (word_t)r; 
 }
 
 bool check_parentheses(int p, int q) {
@@ -125,14 +125,14 @@ bool check_parentheses(int p, int q) {
 
 
 
-uint64_t eval(int p, int q, bool *success) {
+int32_t eval(int p, int q, bool *success) {
   if (p > q) {
     *success = false;
     return 0;
   }
   else if (p == q) {
     if (tokens[p].type == TK_NUM) {
-      return (strtoul(tokens[p].str, NULL, 10));
+      return (int32_t)strtoul(tokens[p].str, NULL, 10);
     }
     *success = false;
     return 0;
@@ -148,29 +148,30 @@ uint64_t eval(int p, int q, bool *success) {
     }
 
     if (tokens[op].type == TK_NEG) {
-      uint64_t val = eval(op+1, q, success);
-      return (0 - val);
+      int32_t val = eval(op+1, q, success);
+      return -val;
     }
 
-    uint64_t val1 = eval(p, op-1, success);
-    uint64_t val2 = eval(op+1, q, success);
+    int32_t val1 = eval(p, op-1, success);
+    int32_t val2 = eval(op+1, q, success);
 
     switch (tokens[op].type) {
-      case '+': return (val1 + val2);
-      case '-': return (val1 - val2);
-      case '*': return (val1 * val2);
+      case '+': return val1 + val2;
+      case '-': return val1 - val2;
+      case '*': return val1 * val2;
       case '/':
         if (val2 == 0) {
           *success = false;
           return 0;
         }
-        return (val1 / val2);
+        return val1 / val2;   // 有符号除法
       default:
         *success = false;
         return 0;
     }
   }
 }
+
 
 int get_operator_priority(int type) {
   switch (type) {
