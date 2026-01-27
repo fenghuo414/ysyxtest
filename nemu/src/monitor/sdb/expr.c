@@ -123,7 +123,6 @@ bool check_parentheses(int p, int q) {
   return level == 0;
 }
 
-
 #define MASK32(x) ((word_t)(x))
 
 word_t eval(int p, int q, bool *success) {
@@ -173,7 +172,6 @@ word_t eval(int p, int q, bool *success) {
   }
 }
 
-
 int get_operator_priority(int type) {
   switch (type) {
     case TK_EQ: return 0;
@@ -189,14 +187,14 @@ int find_main_operator(int p, int q) {
   int op_pos = -1;
   int min_priority = 10;
 
-  for (int i = p; i <= q; i++) {
+  for (int i = q; i >= p; i--) {   // 注意：从右往左
     int t = tokens[i].type;
     if (t == '(') level++;
     else if (t == ')') level--;
     else if (level == 0 &&
             (t=='+'||t=='-'||t=='*'||t=='/'||t==TK_NEG||t==TK_EQ)) {
       int prio = get_operator_priority(t);
-      if (prio <= min_priority) {
+      if (prio < min_priority) {
         min_priority = prio;
         op_pos = i;
       }
@@ -204,4 +202,6 @@ int find_main_operator(int p, int q) {
   }
   return op_pos;
 }
+
+
 
