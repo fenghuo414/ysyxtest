@@ -123,7 +123,7 @@ bool check_parentheses(int p, int q) {
   return level == 0;
 }
 
-#define MASK32(x) ((word_t)(x))
+
 
 word_t eval(int p, int q, bool *success) {
   if (p > q) {
@@ -132,7 +132,7 @@ word_t eval(int p, int q, bool *success) {
   }
   else if (p == q) {
     if (tokens[p].type == TK_NUM) {
-      return MASK32(strtoul(tokens[p].str, NULL, 10));
+      return (strtoul(tokens[p].str, NULL, 10));
     }
     *success = false;
     return 0;
@@ -149,22 +149,22 @@ word_t eval(int p, int q, bool *success) {
 
     if (tokens[op].type == TK_NEG) {
       word_t val = eval(op+1, q, success);
-      return MASK32(0 - val);
+      return (0 - val);
     }
 
     word_t val1 = eval(p, op-1, success);
     word_t val2 = eval(op+1, q, success);
 
     switch (tokens[op].type) {
-      case '+': return MASK32(val1 + val2);
-      case '-': return MASK32(val1 - val2);
-      case '*': return MASK32(val1 * val2);
+      case '+': return (val1 + val2);
+      case '-': return (val1 - val2);
+      case '*': return (val1 * val2);
       case '/':
         if (val2 == 0) {
           *success = false;
           return 0;
         }
-        return MASK32(val1 / val2);
+        return (val1 / val2);
       default:
         *success = false;
         return 0;
