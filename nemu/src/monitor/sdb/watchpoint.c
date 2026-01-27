@@ -110,14 +110,19 @@ void check_watchpoints() {
             wp = wp->next;
             continue;
         }
-
         if (new_val != wp->value) {
             printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
-            printf("Old value = %d, New value = %d\n", wp->value, new_val);
-            wp->value = new_val;
-            nemu_state.state = NEMU_STOP;
-        }
 
+            // 如果监视的表达式是PC或者寄存器，你想显示16进制
+            if (strcmp(wp->expr, "$pc") == 0) {
+                printf("Old value = %#x, New value = %#x\n", wp->value, new_val);
+            } else {
+                printf("Old value = %d, New value = %d\n", wp->value, new_val);
+            }
+
+            wp->value = new_val;
+            nemu_state.state = NEMU_STOP;  // CPU 暂停
+        }
         wp = wp->next;
     }
 }
