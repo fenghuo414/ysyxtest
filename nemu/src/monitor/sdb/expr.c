@@ -196,7 +196,7 @@ int find_main_operator(int p, int q) {
     else if (level == 0 &&
             (t=='+'||t=='-'||t=='*'||t=='/'||t==TK_NEG||t==TK_EQ)) {
       int prio = get_operator_priority(t);
-      if (prio <= min_priority) {
+      if (prio < min_priority) {   // 注意这里是 <
         min_priority = prio;
         op_pos = i;
       }
