@@ -31,20 +31,19 @@ void isa_reg_display() {
 
 word_t isa_reg_str2val(const char *s, bool *success) {
     if (strcmp(s, "pc") == 0) { 
-        *success = true;
-        return cpu.pc;
+        *success = true; return cpu.pc;
     }
 
+    // 支持 x0~x31
     for (int i = 0; i < 32; i++) {
         char xname[4];
         sprintf(xname, "x%d", i);
         if (strcmp(s, xname) == 0) {
-            *success = true;
-            return cpu.gpr[i];
+            *success = true; return cpu.gpr[i];
         }
     }
 
-    // 增加 t0~t6 别名
+    // 支持 t0~t6
     if (strcmp(s, "t0") == 0) { *success = true; return cpu.gpr[5]; }
     if (strcmp(s, "t1") == 0) { *success = true; return cpu.gpr[6]; }
     if (strcmp(s, "t2") == 0) { *success = true; return cpu.gpr[7]; }
@@ -56,4 +55,5 @@ word_t isa_reg_str2val(const char *s, bool *success) {
     *success = false;
     return 0;
 }
+
 
