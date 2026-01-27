@@ -138,9 +138,6 @@ if (strcmp(wp->expr, "$pc") == 0) {
         return;  // <- 立即返回，阻止继续执行
     }
 }
-
-
-
         wp = wp->next;
     }
 #endif
