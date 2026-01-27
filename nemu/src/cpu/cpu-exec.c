@@ -36,9 +36,39 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
   if (ITRACE_COND) { log_write("%s\n", _this->logbuf); }
 #endif
-  if (g_print_step) { IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); }
+
+  if (g_print_step) { 
+    IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); 
+  }
+
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
+
+#ifdef CONFIG_WATCHPOINT
+  check_watchpoints();   // ← 新增监视点检查
+#endif
 }
+#ifdef CONFIG_WATCHPOINT
+void check_watchpoints() {
+    WP *wp = head;
+    while (wp) {
+        bool success = true;
+        int32_t new_val = expr(wp->expr, &success);
+        if (!success) {
+            printf("Watchpoint %d expression invalid!\n", wp->NO);
+            wp = wp->next;
+            continue;
+        }
+        if (new_val != wp->value) {
+            printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
+            printf("Old value = %d, New value = %d\n", wp->value, new_val);
+            wp->value = new_val;
+            nemu_state.state = NEMU_STOP;  // CPU 暂停
+        }
+        wp = wp->next;
+    }
+}
+#endif
+
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;

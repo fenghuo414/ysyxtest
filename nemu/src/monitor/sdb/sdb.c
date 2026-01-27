@@ -1,3 +1,7 @@
+#ifndef CONFIG_WATCHPOINT
+#define CONFIG_WATCHPOINT 1
+#endif
+
 #include <isa.h>
 #include <cpu/cpu.h>
 #include <readline/readline.h>
@@ -5,10 +9,19 @@
 #include <memory/paddr.h>
 #include "sdb.h"
 
+#ifdef CONFIG_WATCHPOINT
+// 声明监视点相关函数
+void check_watchpoints();
+WP* new_wp_for_expr(const char *e);
+void delete_wp(int no);
+void info_wp();
+#endif
+
 static int is_batch_mode = false;
 
 void init_regex();
 void init_wp_pool();
+
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
 static char* rl_gets() {
@@ -51,19 +64,22 @@ static int cmd_si(char *args) {
 }
 
 static int cmd_info(char *args) {
-  if (args == NULL) {
-    printf("Usage: info r\n");
+    if (!args) { 
+        printf("Usage: info r/w\n"); 
+        return 0; 
+    }
+    if (strcmp(args, "r") == 0) { 
+        isa_reg_display();  // 原来的寄存器输出
+    } 
+    else if (strcmp(args, "w") == 0) { 
+        info_wp();          // 新增监视点输出
+    }
+    else { 
+        printf("Unknown info command '%s'\n", args); 
+    }
     return 0;
-  }
-
-  if (strcmp(args, "r") == 0) {
-    isa_reg_display();
-  }
-  else {
-    printf("Unknown info command '%s'\n", args);
-  }
-  return 0;
 }
+
 
 static int cmd_x(char *args) {
   if (args == NULL) {
@@ -102,7 +118,17 @@ static int cmd_p(char *args) {
     return 0;
 }
 
-
+static int cmd_w(char *args) {
+    if (!args) { printf("Usage: w EXPR\n"); return 0; }
+    new_wp_for_expr(args);
+    return 0;
+}
+static int cmd_d(char *args) {
+    if (!args) { printf("Usage: d N\n"); return 0; }
+    int no = atoi(args);
+    delete_wp(no);
+    return 0;
+}
 
 
 static int cmd_help(char *args);
@@ -119,6 +145,10 @@ static struct {
   { "info", "Display information about the program", cmd_info },
   { "x", "Scan memory", cmd_x },
   { "p", "Evaluate expression", cmd_p },
+  { "w", "Set a watchpoint on expression", cmd_w },
+  { "d", "Delete watchpoint by number", cmd_d },
+ 
+
 
   /* TODO: Add more commands */
 

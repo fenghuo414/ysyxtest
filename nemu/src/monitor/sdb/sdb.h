@@ -21,3 +21,11 @@
 word_t expr(char *e, bool *success);
 
 #endif
+#ifdef CONFIG_WATCHPOINT
+typedef struct watchpoint {
+    int NO;
+    struct watchpoint *next;
+    char expr[256];   // 存表达式
+    int value;        // 表达式求值结果
+} WP;
+#endif

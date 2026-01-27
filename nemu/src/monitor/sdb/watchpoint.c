@@ -18,12 +18,13 @@
 #define NR_WP 32
 
 typedef struct watchpoint {
-  int NO;
-  struct watchpoint *next;
+  int NO;                 // 编号
+  struct watchpoint *next; // 链表指针
 
-  /* TODO: Add more members if necessary */
-
+  char expr[256];          // 监视点表达式
+  int32_t value;           // 上一次表达式的值
 } WP;
+
 
 static WP wp_pool[NR_WP] = {};
 static WP *head = NULL, *free_ = NULL;
@@ -38,6 +39,75 @@ void init_wp_pool() {
   head = NULL;
   free_ = wp_pool;
 }
+WP* new_wp() {
+    if (free_ == NULL) {
+        printf("No free watchpoints!\n");
+        assert(0);  // 没有空闲监视点，直接报错
+    }
 
-/* TODO: Implement the functionality of watchpoint */
+    // 取出 free_ 链表第一个节点
+    WP *wp = free_;
+    free_ = free_->next;
+
+    // 初始化节点
+    wp->next = head;
+    head = wp;
+    wp->value = 0;
+    wp->expr[0] = '\0';
+
+    return wp;
+}
+
+void free_wp(WP *wp) {
+    if (wp == NULL) return;
+
+    // 从 head 链表删除 wp
+    if (head == wp) {
+        head = head->next;
+    } else {
+        WP *p = head;
+        while (p != NULL && p->next != wp) p = p->next;
+        if (p != NULL) p->next = wp->next;
+    }
+
+    // 插入到 free_ 链表开头
+    wp->next = free_;
+    free_ = wp;
+}
+WP* new_wp_for_expr(const char *e) {
+    WP *wp = new_wp();           // 从池中分配一个
+    strncpy(wp->expr, e, sizeof(wp->expr) - 1);
+    wp->expr[sizeof(wp->expr) - 1] = '\0';
+    bool success = true;
+    wp->value = expr(wp->expr, &success);  // 初始化值
+    if (!success) {
+        printf("Invalid expression for watchpoint!\n");
+        free_wp(wp);
+        return NULL;
+    }
+    printf("Watchpoint %d set on '%s'\n", wp->NO, wp->expr);
+    return wp;
+}
+
+void delete_wp(int no) {
+    WP *wp = head;
+    while (wp) {
+        if (wp->NO == no) {
+            free_wp(wp);
+            printf("Watchpoint %d deleted\n", no);
+            return;
+        }
+        wp = wp->next;
+    }
+    printf("No watchpoint %d found\n", no);
+}
+
+void info_wp() {
+    WP *wp = head;
+    printf("Num\tExpression\tValue\n");
+    while (wp) {
+        printf("%d\t%s\t%d\n", wp->NO, wp->expr, wp->value);
+        wp = wp->next;
+    }
+}
 

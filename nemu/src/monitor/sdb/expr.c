@@ -84,10 +84,10 @@ static bool make_token(char *e) {
     for (int i = 0; i < NR_REGEX; i++) {
       regmatch_t pmatch;
       if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
-        int len = pmatch.rm_eo - pmatch.rm_so;  // ✅ 必须是 rm_eo - rm_so
+        int len = pmatch.rm_eo - pmatch.rm_so;  
         int type = rules[i].token_type;
 
-        if (type == TK_NOTYPE) { // 空格直接跳过
+        if (type == TK_NOTYPE) { 
           position += len;
           matched = true;
           break;
@@ -102,7 +102,7 @@ static bool make_token(char *e) {
         printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
 
         nr_token++;
-        position += len;  // ✅ 先拷贝，再移动 position
+        position += len;  // 先拷贝，再移动 position
         matched = true;
         break;
       }
