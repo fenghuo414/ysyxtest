@@ -107,7 +107,7 @@ void check_watchpoints() {
         bool success = true;
         int32_t new_val = expr(wp->expr, &success);
         if (!success) {
-            printf("Watchpoint %d: invalid expression!\n", wp->NO);
+           
             wp = wp->next;
             continue;
         }
