@@ -76,42 +76,46 @@ void init_regex() {
 }
 
 static bool make_token(char *e) {
- int position = 0;
-nr_token = 0;
+  int position = 0;
+  nr_token = 0;
 
-while (e[position] != '\0') {
+  while (e[position] != '\0') {
     bool matched = false;
     for (int i = 0; i < NR_REGEX; i++) {
-        regmatch_t pmatch;
-        if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
-            int len = pmatch.rm_eo - pmatch.rm_so;
-            int type = rules[i].token_type;
+      regmatch_t pmatch;
+      if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
+        int len = pmatch.rm_eo - pmatch.rm_so;  // ✅ 必须是 rm_eo - rm_so
+        int type = rules[i].token_type;
 
-            if (type == TK_NOTYPE) {
-                position += len;
-                matched = true;
-                break;
-            }
-
-            tokens[nr_token].type = type;
-            strncpy(tokens[nr_token].str, e + position + pmatch.rm_so, len);
-            tokens[nr_token].str[len] = '\0';
-
-            nr_token++;
-            position += len;
-            matched = true;
-            break;
+        if (type == TK_NOTYPE) { // 空格直接跳过
+          position += len;
+          matched = true;
+          break;
         }
+
+        // 填充 token
+        tokens[nr_token].type = type;
+        strncpy(tokens[nr_token].str, e + position + pmatch.rm_so, len);
+        tokens[nr_token].str[len] = '\0';
+
+        // 调试打印
+        printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
+
+        nr_token++;
+        position += len;  // ✅ 先拷贝，再移动 position
+        matched = true;
+        break;
+      }
     }
 
     if (!matched) {
-        printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
-        return false;
+      printf("no match at position %d\n%s\n%*.s^\n", position, e, position, "");
+      return false;
     }
-}
-
+  }
   return true;
 }
+
 
 
 word_t expr(char *e, bool *success) {
