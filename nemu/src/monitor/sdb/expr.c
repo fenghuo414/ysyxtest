@@ -99,7 +99,7 @@ static bool make_token(char *e) {
         tokens[nr_token].str[len] = '\0';
 
         // 调试打印
-        printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
+        //printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
 
         nr_token++;
         position += len;  // 先拷贝，再移动 position
@@ -153,9 +153,9 @@ word_t expr(char *e, bool *success) {
 }
 
   for (int i = 0; i < nr_token; i++) {
-    printf("Tokens: [%s] ", tokens[i].str);
+    //printf("Tokens: [%s] ", tokens[i].str);
   }
-  printf("\n");
+  //printf("\n");
 
   int32_t r = eval(0, nr_token-1, success);
   return (word_t)r; 
