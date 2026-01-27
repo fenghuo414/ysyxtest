@@ -130,16 +130,15 @@ void check_watchpoints() {
         }
 
         // 特殊处理 $pc
-        if (strcmp(wp->expr, "$pc") == 0) {
-            word_t pc = cpu.pc;
+       if (strcmp(wp->expr, "$pc") == 0) {
+    word_t pc = cpu.pc;
+    if (pc < RESET_VECTOR || pc >= RESET_VECTOR + g_img_size) {
+        printf("PC out of valid program memory! Stopping CPU.\n");
+        nemu_state.state = NEMU_STOP;
+        break; // 停止后不再访问非法 PC
+    }
+}
 
-            // PC 超出镜像范围
-            if (pc < RESET_VECTOR || pc >= RESET_VECTOR + g_img_size) {
-                printf("Error: PC out of range! PC = 0x%08x, allowed = [0x%08x, 0x%08x)\n",
-                        pc, RESET_VECTOR, RESET_VECTOR + g_img_size);
-                nemu_state.state = NEMU_STOP;
-            }
-        }
 
         wp = wp->next;
     }
