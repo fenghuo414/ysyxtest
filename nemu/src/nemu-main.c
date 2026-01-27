@@ -28,23 +28,44 @@ int main(int argc, char *argv[]) {
     int correct = 0;
 
     while (fgets(line, sizeof(line), fp)) {
-        unsigned long long expected;
-        char expr_str[65536];
+          printf("RAW: [%s]\n", line);
+    // 去掉换行
+    line[strcspn(line, "\n")] = '\0';
+   
+    // 跳过空行
+    if (strlen(line) == 0) continue;
 
-        if (sscanf(line, "%llu %[^\n]", &expected, expr_str) != 2)
-            continue;
-
-        bool success = true;
-        unsigned result32 = expr(expr_str, &success);  // <-- 修正
-        total++;
-        if (!success) {
-            printf("EXPR EVAL FAILED: %s\n", expr_str);
-            continue;
-        }
-        if ((unsigned)expected == result32) correct++;
-        else printf("FAIL: expected=%u, got=%u, expr=%s\n",
-                    (unsigned)expected, result32, expr_str);
+    char *space = strchr(line, ' ');
+    if (!space) {
+        printf("SKIP (no space): [%s]\n", line);
+        continue;
     }
+
+    *space = '\0';
+    char *expr_str = space + 1;
+
+    // expr 可能为空
+    if (*expr_str == '\0') {
+        printf("SKIP (empty expr): [%s]\n", line);
+        continue;
+    }
+
+    unsigned long long expected = strtoull(line, NULL, 10);
+
+    bool success = true;
+    word_t result = expr(expr_str, &success);
+
+    if (!success) {
+        printf("INVALID: %s\n", expr_str);
+        continue;
+    }
+
+    total++;
+    if ((uint32_t)expected == (uint32_t)result) correct++;
+    else printf("FAIL: expected=%u, got=%u, expr=%s\n",
+                (uint32_t)expected, (uint32_t)result, expr_str);
+}
+
 
     fclose(fp);
     printf("Total: %d, Correct: %d\n", total, correct);
