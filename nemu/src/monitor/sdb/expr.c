@@ -16,7 +16,11 @@ enum {
   TK_HEX,       // 十六进制
   TK_REG,       // 寄存器 $eax
   TK_NEG,       // 负号
-  TK_DEREF      // 指针解引用 *
+  TK_DEREF,    // 指针解引用 *
+  TK_GT,
+  TK_LT,
+  TK_GE,
+  TK_LE
 };
 
 
@@ -24,23 +28,27 @@ static struct rule {
   const char *regex;
   int token_type;
 } rules[] = {
-  {" +", TK_NOTYPE},        // 空格
+  {" +", TK_NOTYPE},
 
-  {"==", TK_EQ},           // 等于
-  {"!=", TK_NEQ},          // 不等于
-  {"&&", TK_AND},          // 逻辑与
+{"\\$[a-zA-Z][a-zA-Z0-9]*", TK_REG},
+{"0[xX][0-9a-fA-F]+", TK_HEX},
+{"[0-9]+", TK_NUM},
 
-  {"\\+", '+'},            // +
-  {"-", '-'},              // -
-  {"\\*", '*'},            // *
-  {"/", '/'},              // /
+{"==", TK_EQ},
+{"!=", TK_NEQ},
+{"&&", TK_AND},
+{">=", TK_GE},
+{"<=", TK_LE},
+{">",  TK_GT},
+{"<",  TK_LT},
 
-  {"\\(", '('},            // (
-  {"\\)", ')'},            // )
+{"\\+", '+'},
+{"-", '-'},
+{"\\*", '*'},
+{"/", '/'},
+{"\\(", '('},
+{"\\)", ')'},
 
-  {"0[xX][0-9a-fA-F]+", TK_HEX}, // 十六进制
-  {"[0-9]+", TK_NUM},           // 十进制
-  {"\\$[a-zA-Z][a-zA-Z0-9]*", TK_REG}, // 寄存器
 };
 
 
@@ -225,6 +233,10 @@ int32_t eval(int p, int q, bool *success) {
       case TK_EQ:  return val1 == val2;
       case TK_NEQ: return val1 != val2;
       case TK_AND: return val1 && val2;
+      case TK_GT: return val1 > val2;
+      case TK_LT: return val1 < val2;
+      case TK_GE: return val1 >= val2;
+      case TK_LE: return val1 <= val2;
 
       default:
         *success = false;
