@@ -66,7 +66,11 @@ int main(int argc, char *argv[]) {
 #endif
 
     engine_start();
-    return is_exit_status_bad();
+    if (nemu_state.state == NEMU_ABORT) {
+        return 1;  // CPU 异常
+    } else {
+        return 0;  // 正常退出，包括 NEMU_QUIT
+    }
    
 }
 
