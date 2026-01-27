@@ -31,7 +31,8 @@ void isa_reg_display() {
 
 word_t isa_reg_str2val(const char *s, bool *success) {
     if (strcmp(s, "pc") == 0) { 
-        *success = true; return cpu.pc;
+        *success = true; 
+        return cpu.pc;
     }
 
     // 支持 x0~x31
@@ -39,7 +40,8 @@ word_t isa_reg_str2val(const char *s, bool *success) {
         char xname[4];
         sprintf(xname, "x%d", i);
         if (strcmp(s, xname) == 0) {
-            *success = true; return cpu.gpr[i];
+            *success = true; 
+            return cpu.gpr[i];
         }
     }
 
@@ -55,5 +57,6 @@ word_t isa_reg_str2val(const char *s, bool *success) {
     *success = false;
     return 0;
 }
+
 
 
