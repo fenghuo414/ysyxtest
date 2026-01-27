@@ -43,7 +43,7 @@ int main(int argc, char *argv[]) {
 
     *space = '\0';
     char *expr_str = space + 1;
-
+    printf("EVAL: [%s]\n", expr_str); 
     // expr 可能为空
     if (*expr_str == '\0') {
         printf("SKIP (empty expr): [%s]\n", line);

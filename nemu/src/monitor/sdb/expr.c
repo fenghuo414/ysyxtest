@@ -111,16 +111,18 @@ word_t expr(char *e, bool *success) {
 }
 
 bool check_parentheses(int p, int q) {
-  if (tokens[p].type != '(' || tokens[q].type != ')') return false;
-  int balance = 0;
-  for (int i = p+1; i < q; i++) {
-    if (tokens[i].type == '(') balance++;
-    else if (tokens[i].type == ')') {
-      if (--balance < 0) return false;
-    }
+  if (tokens[p].type != '(' || tokens[q].type != ')')
+    return false;
+
+  int level = 0;
+  for (int i = p; i <= q; i++) {
+    if (tokens[i].type == '(') level++;
+    else if (tokens[i].type == ')') level--;
+    if (level == 0 && i < q) return false;
   }
-  return balance == 0;
+  return level == 0;
 }
+
 
 word_t eval(int p, int q, bool *success) {
   if (p > q) {
@@ -139,7 +141,10 @@ word_t eval(int p, int q, bool *success) {
   }
   else {
     int op = find_main_operator(p, q);
-
+   if (op < 0) {
+   *success = false;
+   return 0;
+    }
     // 一元负号
     if (tokens[op].type == TK_NEG) {
       word_t val = eval(op+1, q, success);
@@ -172,12 +177,14 @@ int get_operator_priority(int type) {
 int find_main_operator(int p, int q) {
   int level = 0;
   int op_pos = -1;
-  int min_priority = 5;
+  int min_priority = 10;
+
   for (int i = p; i <= q; i++) {
     int t = tokens[i].type;
     if (t == '(') level++;
     else if (t == ')') level--;
-    else if (level == 0) {
+    else if (level == 0 &&
+            (t=='+'||t=='-'||t=='*'||t=='/'||t==TK_NEG||t==TK_EQ)) {
       int prio = get_operator_priority(t);
       if (prio <= min_priority) {
         min_priority = prio;
@@ -187,3 +194,4 @@ int find_main_operator(int p, int q) {
   }
   return op_pos;
 }
+
