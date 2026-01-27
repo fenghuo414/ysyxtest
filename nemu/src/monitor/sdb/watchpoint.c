@@ -1,10 +1,11 @@
 #include "sdb.h"
 #include <stdio.h>
+#include <common.h>
 #include <stdlib.h>
 #include <string.h>
-#include <cpu/cpu.h>  // nemu_state
-
 #ifdef CONFIG_WATCHPOINT
+
+
 
 #define NR_WP 32
 
@@ -119,6 +120,8 @@ void check_watchpoints() {
         wp = wp->next;
     }
 }
+
+
 
 
 #endif // CONFIG_WATCHPOINT

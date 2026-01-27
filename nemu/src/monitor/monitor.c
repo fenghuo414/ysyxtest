@@ -12,9 +12,11 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-
+extern long g_img_size;
 #include <isa.h>
 #include <memory/paddr.h>
+
+long g_img_size = 0;
 
 void init_rand();
 void init_log(const char *log_file);
@@ -100,6 +102,7 @@ static int parse_args(int argc, char *argv[]) {
 
 void init_monitor(int argc, char *argv[]) {
   /* Perform some global initialization. */
+   g_img_size = load_img();
 
   /* Parse arguments. */
   parse_args(argc, argv);
