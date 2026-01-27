@@ -36,7 +36,7 @@ typedef struct token {
 static Token tokens[8192];
 static int nr_token;
 
-word_t eval(int p, int q, bool *success);
+uint64_t eval(int p, int q, bool *success);
 int find_main_operator(int p, int q);
 int get_operator_priority(int type);
 
@@ -106,8 +106,8 @@ word_t expr(char *e, bool *success) {
   }
   //printf("\n");
 
-  word_t result = eval(0, nr_token-1, success);
-  return result;
+  uint64_t result = eval(0, nr_token-1, success);
+  return (word_t)result;
 }
 
 bool check_parentheses(int p, int q) {
@@ -125,7 +125,7 @@ bool check_parentheses(int p, int q) {
 
 
 
-word_t eval(int p, int q, bool *success) {
+uint64_t eval(int p, int q, bool *success) {
   if (p > q) {
     *success = false;
     return 0;
@@ -148,12 +148,12 @@ word_t eval(int p, int q, bool *success) {
     }
 
     if (tokens[op].type == TK_NEG) {
-      word_t val = eval(op+1, q, success);
+      uint64_t val = eval(op+1, q, success);
       return (0 - val);
     }
 
-    word_t val1 = eval(p, op-1, success);
-    word_t val2 = eval(op+1, q, success);
+    uint64_t val1 = eval(p, op-1, success);
+    uint64_t val2 = eval(op+1, q, success);
 
     switch (tokens[op].type) {
       case '+': return (val1 + val2);
