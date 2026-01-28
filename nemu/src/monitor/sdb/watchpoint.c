@@ -109,7 +109,7 @@ void info_wp() {
 // 检查 watchpoint
 void check_watchpoints() {
 #ifdef CONFIG_WATCHPOINT
-printf("[Debug] g_img_size = %d\n", g_img_size); 
+//printf("[Debug] g_img_size = %d\n", g_img_size); 
     WP *wp = head;
 
     while (wp) {
