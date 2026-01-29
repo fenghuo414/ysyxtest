@@ -1,7 +1,7 @@
 #include <nvboard.h>
-#include "Vtop.h"   // 顶层 Verilog 模块
+#include "Vtop.h"   
 
-static Vtop dut;  // 实例化模块
+static Vtop dut;  
 
 void nvboard_bind_all_pins(Vtop* top) {
     // 输入绑定
@@ -14,7 +14,7 @@ void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->seg0, 7, SEG0A, SEG0B, SEG0C, SEG0D, SEG0E, SEG0F, SEG0G);          // valid 指示灯
 }
 
-// 组合逻辑，无时序 clk
+
 static void single_cycle() {
     dut.eval();
 }
