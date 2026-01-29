@@ -61,8 +61,9 @@ assign valid = h_valid & v_valid;
 assign h_addr = h_valid ? (x_cnt - H_ACTIVE) : 0;
 wire [8:0] y_off;
 
-assign y_off  = y_cnt - V_ACTIVE;
-assign v_addr = v_valid ? y_off : 9'd0;
+wire [8:0] y_off;
+assign y_off = (y_cnt - V_ACTIVE) & 9'h1FF;
+
 
 
 // 输出颜色
