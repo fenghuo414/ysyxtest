@@ -26,7 +26,7 @@ reg [15:0] led_state;
 always @(posedge clk or posedge rst) begin
     if(rst) begin
         cnt <= 0;
-        led_state <= 8'b0000_0001;
+        led_state <= 16'b0000_0000_0000_0001;
     end else begin
         cnt <= cnt + 1;
         if(cnt == 24'd10_000_000) begin
