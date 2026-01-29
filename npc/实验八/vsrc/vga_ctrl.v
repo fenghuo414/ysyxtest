@@ -59,7 +59,10 @@ assign valid = h_valid & v_valid;
 
 // 当前有效像素地址
 assign h_addr = h_valid ? (x_cnt - H_ACTIVE) : 0;
-assign v_addr = v_valid ? (y_cnt - V_ACTIVE)[8:0] : 9'd0;
+wire [8:0] y_off;
+
+assign y_off  = y_cnt - V_ACTIVE;
+assign v_addr = v_valid ? y_off : 9'd0;
 
 
 // 输出颜色
