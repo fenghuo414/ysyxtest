@@ -1,14 +1,9 @@
-// vga_ctrl.v
-
-
 module vga_ctrl (
     input        pclk,
     input        reset,
     input [23:0] vga_data,
-
     output [9:0] h_addr,
     output [8:0] v_addr,
-
     output       hsync,
     output       vsync,
     output       valid,
@@ -62,8 +57,6 @@ assign h_addr = h_valid ? (x_cnt - H_ACTIVE) : 0;
 wire [8:0] y_off;
 assign y_off = y_cnt[8:0] - V_ACTIVE[8:0];
 assign v_addr = v_valid ? y_off : 9'd0;
-
-
 
 // 输出颜色
 assign vga_r = vga_data[23:16];

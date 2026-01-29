@@ -28,7 +28,6 @@ int main() {
     nvboard_bind_all_pins(&dut);
     nvboard_init();
 
-    // 先复位若干周期，确保内部状态初始化
     reset_n(10);
 
     while (1) {
