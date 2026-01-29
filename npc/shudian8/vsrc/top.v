@@ -1,8 +1,6 @@
-
-
 module top(
-    input        clk,         // NVBoard 主时钟
-    input        rst,         // 复位，高有效
+    input        clk,         
+    input        rst,        
     output [7:0] VGA_R,
     output [7:0] VGA_G,
     output [7:0] VGA_B,

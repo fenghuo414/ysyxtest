@@ -10,13 +10,13 @@ module top(
     output reg [6:0] seg1,
     output reg [6:0] seg2,
     output reg [6:0] seg3,
-    output reg [6:0] seg6,   // 高两位
+    output reg [6:0] seg6,   
     output reg [6:0] seg7
 );
 
-    // ----------------------------
-    // 1. 同步 PS2 时钟
-    // ----------------------------
+
+    //同步 PS2 时钟
+
     reg ps2_d0 = 0, ps2_d1 = 0;
     wire ps2_negedge = ps2_d1 & ~ps2_d0;
 
@@ -25,9 +25,9 @@ module top(
         ps2_d1 <= ps2_d0;
     end
 
-    // ----------------------------
-    // 2. 接收一帧（严格按协议采样）
-    // ----------------------------
+   
+    //  接收一帧
+ 
     reg [7:0] scan_code = 0;
     reg [3:0] bit_cnt = 0;
     reg ready = 0;
@@ -53,9 +53,8 @@ module top(
         end
     end
 
-    // ----------------------------
-    // 3. 按下 / 松开检测
-    // ----------------------------
+    //  按下 / 松开检测
+  
     reg prev_f0 = 0;
     reg key_down = 0;
     reg key_prev = 0;   // 用于计数上升沿
@@ -76,16 +75,15 @@ module top(
             end
         end
 
-        // 上升沿计数（按下才加1）
+        // 上升沿计数
         if(key_down && !key_prev)
             key_count <= key_count + 1;
-
-        key_prev <= key_down;
+             key_prev <= key_down;
     end
 
-    // ----------------------------
-    // 4. ScanCode → ASCII（极简版）
-    // ----------------------------
+
+    // ASCII（极简版）
+
     reg [7:0] ascii = 8'h00;
 
     always @(*) begin
@@ -112,11 +110,11 @@ module top(
         endcase
     end
 
-    // ----------------------------
+  
     // 5. 显示
     // seg0~seg3: 按键显示
     // seg6~seg7: 按键总次数
-    // ----------------------------
+
     always @(*) begin
         if(key_down) begin
             seg0 = hex2seg(scan_code[3:0]);
@@ -135,9 +133,9 @@ module top(
         seg7 = hex2seg(key_count[7:4]);
     end
 
-    // ----------------------------
+
     // 6. HEX → 七段
-    // ----------------------------
+
     function [6:0] hex2seg(input [3:0] h);
         case(h)
             4'h0: hex2seg = 7'b0000001;
