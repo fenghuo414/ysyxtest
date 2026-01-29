@@ -1,7 +1,7 @@
 #include <nvboard.h>
-#include "Vtop.h"   // 顶层 Verilog 模块
+#include "Vtop.h"  
 
-static Vtop dut;  // 实例化模块
+static Vtop dut;  
 
 void nvboard_bind_all_pins(Vtop* top) {
     // 输入绑定
@@ -14,17 +14,17 @@ void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->seg1, 7, SEG1A, SEG1B, SEG1C, SEG1D, SEG1E, SEG1F, SEG1G); // b[2:0] 显示在 LD2~LD0
 }
 
-// 组合逻辑，无时序 clk
+
 static void single_cycle() {
     dut.eval();
 }
 
 int main() {
-    nvboard_init();               // 初始化 NVBoard
-    nvboard_bind_all_pins(&dut);  // 绑定端口
+    nvboard_init();               
+    nvboard_bind_all_pins(&dut); 
 
     while(1) {
-        nvboard_update();         // 读取 SW，刷新 LED
-        single_cycle();           // 组合逻辑刷新
+        nvboard_update();       
+        single_cycle();           
     }
 }
