@@ -20,6 +20,7 @@ void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->LD13, 1, LD13);
     nvboard_bind_pin(&top->LD14, 1, LD14);
     nvboard_bind_pin(&top->LD15, 1, LD15);
+    nvboard_bind_pin(&top->rst, 1, BTNC);
 }
 
 
