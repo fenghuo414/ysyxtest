@@ -1,6 +1,4 @@
-// top.v1
-// NVBoard VGA 全屏红色显示，避免 Verilator 警告
-/* verilator lint_off UNUSEDSIGNAL */
+
 
 module top(
     input        clk,         // NVBoard 主时钟
@@ -32,7 +30,7 @@ vga_ctrl u_vga(
     .vga_b(VGA_B)
 );
 
-// NVBoard 消隐控制，避免 UNDRIVEN 警告
+
 assign VGA_BLANK_N = valid;
 
 wire [23:0] vga_data;

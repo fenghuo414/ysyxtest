@@ -1,5 +1,5 @@
 // vga_ctrl.v
-// VGA 控制器，640x480@60Hz，输出 RGB 和同步信号
+
 
 module vga_ctrl (
     input        pclk,
