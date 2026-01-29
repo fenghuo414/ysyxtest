@@ -4,23 +4,9 @@
 static Vtop dut;
 
 void nvboard_bind_all_pins(Vtop* top) {
-    nvboard_bind_pin(&top->LD0, 1, LD0);
-    nvboard_bind_pin(&top->LD1, 1, LD1);
-    nvboard_bind_pin(&top->LD2, 1, LD2);
-    nvboard_bind_pin(&top->LD3, 1, LD3);
-    nvboard_bind_pin(&top->LD4, 1, LD4);
-    nvboard_bind_pin(&top->LD5, 1, LD5);
-    nvboard_bind_pin(&top->LD6, 1, LD6);
-    nvboard_bind_pin(&top->LD7, 1, LD7);
-    nvboard_bind_pin(&top->LD8, 1, LD8);
-    nvboard_bind_pin(&top->LD9, 1, LD9);
-    nvboard_bind_pin(&top->LD10, 1, LD10);
-    nvboard_bind_pin(&top->LD11, 1, LD11);
-    nvboard_bind_pin(&top->LD12, 1, LD12);
-    nvboard_bind_pin(&top->LD13, 1, LD13);
-    nvboard_bind_pin(&top->LD14, 1, LD14);
-    nvboard_bind_pin(&top->LD15, 1, LD15);
-    nvboard_bind_pin(&top->rst, 1, BTNC);
+    nvboard_bind_pin(&top->LD, 16, LD0, LD1, LD2, LD3, LD4, LD5, LD6, LD7, LD8, LD9, LD10, LD11, LD12, LD13);
+
+    nvboard_bind_pin(&top->rst, 1, LD15);
 }
 
 
