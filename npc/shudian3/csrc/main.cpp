@@ -1,7 +1,7 @@
 #include <nvboard.h>
 #include "Vtop.h"   
 
-static Vtop dut;  /
+static Vtop dut;  
 
 void nvboard_bind_all_pins(Vtop* top) {
     // 输入绑定
