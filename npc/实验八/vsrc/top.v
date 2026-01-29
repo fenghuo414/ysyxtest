@@ -12,7 +12,7 @@ module top(
 );
 
 wire [9:0] h_addr;
-wire [9:0] v_addr;
+wire [8:0] v_addr;
 wire valid;
 
 // 实例化 VGA 控制器
