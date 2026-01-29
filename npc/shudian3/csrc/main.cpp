@@ -21,7 +21,7 @@ static void single_cycle() {
 
 int main() {
     nvboard_init();             
-    nvboard_bind_all_pins(&dut);  /
+    nvboard_bind_all_pins(&dut);  
 
     while(1) {
         nvboard_update();      
