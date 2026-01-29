@@ -12,6 +12,14 @@ void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->LD5, 1, LD5);
     nvboard_bind_pin(&top->LD6, 1, LD6);
     nvboard_bind_pin(&top->LD7, 1, LD7);
+    nvboard_bind_pin(&top->LD8, 1, LD8);
+    nvboard_bind_pin(&top->LD9, 1, LD9);
+    nvboard_bind_pin(&top->LD10, 1, LD10);
+    nvboard_bind_pin(&top->LD11, 1, LD11);
+    nvboard_bind_pin(&top->LD12, 1, LD12);
+    nvboard_bind_pin(&top->LD13, 1, LD13);
+    nvboard_bind_pin(&top->LD14, 1, LD14);
+    nvboard_bind_pin(&top->LD15, 1, LD15);
 }
 
 

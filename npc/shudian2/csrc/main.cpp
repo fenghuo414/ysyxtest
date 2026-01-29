@@ -20,11 +20,11 @@ static void single_cycle() {
 }
 
 int main() {
-    nvboard_init();               // 初始化 NVBoard
-    nvboard_bind_all_pins(&dut);  // 绑定端口
+    nvboard_init();            
+    nvboard_bind_all_pins(&dut);  
 
     while(1) {
-        nvboard_update();         // 读取 SW，刷新 LED
-        single_cycle();           // 组合逻辑刷新
+        nvboard_update();         
+        single_cycle();           
     }
 }
