@@ -5,10 +5,10 @@ module vga_ctrl (
     input        pclk,
     input        reset,
     input [23:0] vga_data,
-    /* verilator lint_off UNUSEDSIGNAL */
+
     output [9:0] h_addr,
-    output [9:0] v_addr,
-    /* verilator lint_on UNUSEDSIGNAL */
+    output [8:0] v_addr,
+
     output       hsync,
     output       vsync,
     output       valid,
