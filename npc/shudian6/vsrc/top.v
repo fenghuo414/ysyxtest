@@ -1,5 +1,4 @@
 module top(
-  
     input clk,
     input rst,
     output reg [7:0] out,
@@ -12,11 +11,11 @@ module top(
 
 always @(posedge clk or posedge rst) begin
    if (rst)
-            out <= 8'b0000_0001;     // 非零初始值
+            out <= 8'b0000_0001;    
         else if (out == 8'b0)
             out <= 8'b1000_0000;     // 全零保护
         else
-            out <= {feedback, out[7:1]}; // 右移
+            out <= {feedback, out[7:1]}; 
 
 end
 
