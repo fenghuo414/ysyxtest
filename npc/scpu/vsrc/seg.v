@@ -4,8 +4,8 @@
 
 module seg(
     input  [7:0] value,
-    output reg [6:0] seg_low,   // ones digit
-    output reg [6:0] seg_high   // tens digit
+    output reg [6:0] seg_low,   
+    output reg [6:0] seg_high   
 );
 
 
