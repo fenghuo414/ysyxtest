@@ -54,6 +54,10 @@ void free_wp(WP *wp) {
 }
 
 WP* new_wp_for_expr(const char *e) {
+      if (strcmp(e, "$pc") == 0) {
+        printf("Error: watchpoint on $pc is meaningless. Use '$pc == X' instead.\n");
+        return NULL;
+    }
     WP *wp = new_wp();
     if (!wp) return NULL;
 
