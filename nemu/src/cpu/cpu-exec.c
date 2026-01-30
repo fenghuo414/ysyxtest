@@ -12,18 +12,11 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-#ifdef CONFIG_WATCHPOINT
-#define RESET_VECTOR 0x80000000
-extern long g_img_size;
-#pragma message("WATCHPOINT ENABLED")
-#include "../../monitor/sdb/sdb.h"   // WP、check_watchpoints 声明
-#endif
 
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
 #include <locale.h>
-#include <isa.h>        // 一般定义 RESET_VECTOR
 
 /* The assembly code of instructions executed is only output to the screen
  * when the number of instructions executed is less than this value.
@@ -43,20 +36,9 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
   if (ITRACE_COND) { log_write("%s\n", _this->logbuf); }
 #endif
-
-  if (g_print_step) { 
-    IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); 
-  }
-
+  if (g_print_step) { IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); }
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
-
-#ifdef CONFIG_WATCHPOINT
-  check_watchpoints();   
-#endif
 }
-
-
-
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
@@ -89,16 +71,16 @@ static void exec_once(Decode *s, vaddr_t pc) {
 #endif
 }
 
-//static void execute(uint64_t n) {
- // Decode s;
- //for (;n > 0; n --) {
- //exec_once(&s, cpu.pc);
-  //  g_nr_guest_inst ++;
-  //  trace_and_difftest(&s, cpu.pc);
-  // if (nemu_state.state != NEMU_RUNNING) break;
-  // IFDEF(CONFIG_DEVICE, device_update());
- // }
-//}
+static void execute(uint64_t n) {
+  Decode s;
+  for (;n > 0; n --) {
+    exec_once(&s, cpu.pc);
+    g_nr_guest_inst ++;
+    trace_and_difftest(&s, cpu.pc);
+    if (nemu_state.state != NEMU_RUNNING) break;
+    IFDEF(CONFIG_DEVICE, device_update());
+  }
+}
 
 static void statistic() {
   IFNDEF(CONFIG_TARGET_AM, setlocale(LC_NUMERIC, ""));
@@ -116,54 +98,31 @@ void assert_fail_msg() {
 
 /* Simulate how the CPU works. */
 void cpu_exec(uint64_t n) {
-    g_print_step = (n < MAX_INST_TO_PRINT);
+  g_print_step = (n < MAX_INST_TO_PRINT);
+  switch (nemu_state.state) {
+    case NEMU_END: case NEMU_ABORT: case NEMU_QUIT:
+      printf("Program execution has ended. To restart the program, exit NEMU and run again.\n");
+      return;
+    default: nemu_state.state = NEMU_RUNNING;
+  }
 
-    Decode s;
+  uint64_t timer_start = get_time();
 
-    // 如果 n == -1，则无限执行（用于 c 命令）
-    if (n == (uint64_t)(-1)) {
-        while (nemu_state.state == NEMU_RUNNING) {
-            exec_once(&s, cpu.pc);
-            g_nr_guest_inst++;
-            trace_and_difftest(&s, cpu.pc);
+  execute(n);
 
-            // 如果 watchpoint 暂停，停止循环
-            if (nemu_state.state != NEMU_RUNNING) break;
+  uint64_t timer_end = get_time();
+  g_timer += timer_end - timer_start;
 
-#ifdef CONFIG_DEVICE
-            device_update();
-#endif
-        }
-    } else {
-        // 执行 n 条指令（用于 si n）
-        for (; n > 0; n--) {
-            exec_once(&s, cpu.pc);
-            g_nr_guest_inst++;
-            trace_and_difftest(&s, cpu.pc);
+  switch (nemu_state.state) {
+    case NEMU_RUNNING: nemu_state.state = NEMU_STOP; break;
 
-            if (nemu_state.state != NEMU_RUNNING) break;
-
-#ifdef CONFIG_DEVICE
-            device_update();
-#endif
-        }
-    }
-
-    // 更新 CPU 状态
-    switch (nemu_state.state) {
-        case NEMU_END:
-        case NEMU_ABORT:
-        case NEMU_QUIT:
-            printf("Program execution ended.\n");
-            break;
-        default:
-            nemu_state.state = NEMU_RUNNING;
-    }
-
-    // CPU 执行时间统计
-    uint64_t timer_start = get_time();
-    uint64_t timer_end   = get_time();
-    g_timer += timer_end - timer_start;
+    case NEMU_END: case NEMU_ABORT:
+      Log("nemu: %s at pc = " FMT_WORD,
+          (nemu_state.state == NEMU_ABORT ? ANSI_FMT("ABORT", ANSI_FG_RED) :
+           (nemu_state.halt_ret == 0 ? ANSI_FMT("HIT GOOD TRAP", ANSI_FG_GREEN) :
+            ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
+          nemu_state.halt_pc);
+      // fall through
+    case NEMU_QUIT: statistic();
+  }
 }
-
-
