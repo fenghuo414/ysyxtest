@@ -38,64 +38,83 @@ void device_update();
  * CPU 执行函数
  * 可单步执行或连续执行
  * --------------------------- */
-void cpu_exec(uint64_t n) {
+void cpu_exec(uint64_t n) { // 改成 int64_t，可以传 -1 表示无限执行
     Decode s;
-    g_print_step = (n < MAX_INST_TO_PRINT);  // 单步模式判断
+    g_print_step = (n > 0 && n < MAX_INST_TO_PRINT);  // 单步模式判断
 
-    for (; n > 0; n--) {
+    if (n < 0) {
         // ------------------------------
-        // 1️⃣ 检查 PC 越界
+        // 无限执行模式（c 命令）
         // ------------------------------
-        if (cpu.pc < RESET_VECTOR || cpu.pc >= RESET_VECTOR + g_img_size) {
-            printf("[CPU] PC out of valid memory! PC = 0x%08x\n", cpu.pc);
-            nemu_state.state = NEMU_STOP;
-            break;  // break 而不是 return，确保循环结束后能正确统计
-        }
+        while (nemu_state.state == NEMU_RUNNING) {
+            s.pc   = cpu.pc;
+            s.snpc = cpu.pc;
+            isa_exec_once(&s);
+            cpu.pc = s.dnpc;
+            g_nr_guest_inst++;
 
-        // ------------------------------
-        // 2️⃣ 执行一条指令
-        // ------------------------------
-        s.pc   = cpu.pc;
-        s.snpc = cpu.pc;
-        isa_exec_once(&s);      // 真正执行指令
-        cpu.pc = s.dnpc;
-        g_nr_guest_inst++;
-
-        // ------------------------------
-        // 3️⃣ 单步打印（可选）
-        // ------------------------------
-        if (g_print_step) {
+            // 单步打印
+            if (g_print_step) {
 #ifdef CONFIG_ITRACE
-            printf("[ITRACE] PC=0x%08x instr=0x%08x\n",
-                   s.pc, s.isa.inst);
+                printf("[ITRACE] PC=0x%08x instr=0x%08x\n", s.pc, s.isa.inst);
+#endif
+            }
+
+#ifdef CONFIG_WATCHPOINT
+            check_watchpoints();
+            if (nemu_state.state != NEMU_RUNNING) break;
+#endif
+
+#ifdef CONFIG_DIFFTEST
+            difftest_step(s.pc, s.dnpc);
+#endif
+
+#ifdef CONFIG_DEVICE
+            device_update();
 #endif
         }
+    } else {
+        // ------------------------------
+        // 执行 n 条指令模式（si 命令）
+        // ------------------------------
+        for (; n > 0; n--) {
+            // PC 越界检查
+            if (cpu.pc < RESET_VECTOR || cpu.pc >= RESET_VECTOR + g_img_size) {
+                printf("[CPU] PC out of valid memory! PC = 0x%08x\n", cpu.pc);
+                nemu_state.state = NEMU_STOP;
+                break;
+            }
 
-        // ------------------------------
-        // 4️⃣ watchpoint（可选）
-        // ------------------------------
+            s.pc   = cpu.pc;
+            s.snpc = cpu.pc;
+            isa_exec_once(&s);
+            cpu.pc = s.dnpc;
+            g_nr_guest_inst++;
+
+            // 单步打印
+            if (g_print_step) {
+#ifdef CONFIG_ITRACE
+                printf("[ITRACE] PC=0x%08x instr=0x%08x\n", s.pc, s.isa.inst);
+#endif
+            }
+
 #ifdef CONFIG_WATCHPOINT
-        check_watchpoints();
-        if (nemu_state.state != NEMU_RUNNING) break; // 只退出循环，不直接 return
+            check_watchpoints();
+            if (nemu_state.state != NEMU_RUNNING) break;
 #endif
 
-        // ------------------------------
-        // 5️⃣ difftest 对比（可选）
-        // ------------------------------
 #ifdef CONFIG_DIFFTEST
-        difftest_step(s.pc, s.dnpc);
+            difftest_step(s.pc, s.dnpc);
 #endif
 
-        // ------------------------------
-        // 6️⃣ 设备更新（可选）
-        // ------------------------------
 #ifdef CONFIG_DEVICE
-        device_update();
+            device_update();
 #endif
+        }
     }
 
     // ------------------------------
-    // 7️⃣ 根据 CPU 状态输出信息
+    // 更新 CPU 状态输出
     // ------------------------------
     switch (nemu_state.state) {
         case NEMU_END:
@@ -108,12 +127,13 @@ void cpu_exec(uint64_t n) {
     }
 
     // ------------------------------
-    // 8️⃣ CPU 执行时间统计
+    // CPU 执行时间统计
     // ------------------------------
     uint64_t timer_start = get_time();
     uint64_t timer_end   = get_time();
     g_timer += timer_end - timer_start;
 }
+
 
 
 /* ---------------------------
