@@ -76,9 +76,10 @@ module top(
         end
 
         // 上升沿计数
-        if(key_down && !key_prev)
+        if(key_down && !key_prev) begin
             key_count <= key_count + 1;
              key_prev <= key_down;
+             end
     end
 
 
