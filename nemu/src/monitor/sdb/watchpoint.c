@@ -1,25 +1,19 @@
-#include <isa.h>       // 定义 __GUEST_ISA__、CPU_state typedef
-#include <cpu/cpu.h>  
+#include <isa.h>
+#include <cpu/cpu.h>
 #include "sdb.h"
 #include <stdio.h>
 #include <common.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef CONFIG_WATCHPOINT
-extern word_t g_img_size;   // 镜像大小
-extern CPU_state cpu;
-#ifndef RESET_VECTOR
-#define RESET_VECTOR 0x80000000
-#endif
+
 
 
 #define NR_WP 32
 
 static WP wp_pool[NR_WP] = {};
-WP *head = NULL;   // 已使用链表
-WP *free_ = NULL;  // 空闲链表
+WP *head = NULL;
+WP *free_ = NULL;
 
-// 初始化 watchpoint 池
 void init_wp_pool() {
     for (int i = 0; i < NR_WP; i++) {
         wp_pool[i].NO = i;
@@ -29,7 +23,6 @@ void init_wp_pool() {
     free_ = wp_pool;
 }
 
-// 分配新的 watchpoint
 WP* new_wp() {
     if (free_ == NULL) {
         printf("No free watchpoints!\n");
@@ -42,11 +35,9 @@ WP* new_wp() {
     head = wp;
     wp->value = 0;
     wp->expr[0] = '\0';
-
     return wp;
 }
 
-// 释放 watchpoint
 void free_wp(WP *wp) {
     if (!wp) return;
 
@@ -62,7 +53,6 @@ void free_wp(WP *wp) {
     free_ = wp;
 }
 
-// 根据表达式创建 watchpoint
 WP* new_wp_for_expr(const char *e) {
     WP *wp = new_wp();
     if (!wp) return NULL;
@@ -81,7 +71,6 @@ WP* new_wp_for_expr(const char *e) {
     return wp;
 }
 
-// 删除编号为 no 的 watchpoint
 void delete_wp(int no) {
     WP *wp = head;
     while (wp) {
@@ -95,7 +84,6 @@ void delete_wp(int no) {
     printf("No watchpoint %d found\n", no);
 }
 
-// 打印所有 watchpoint 信息
 void info_wp() {
     WP *wp = head;
     printf("Num\tExpression\tValue\n");
@@ -105,45 +93,35 @@ void info_wp() {
     }
 }
 
-
-// 检查 watchpoint
+/* ======================= 核心函数 ======================= */
+/* 返回 true 表示应该停机 */
 void check_watchpoints() {
 #ifdef CONFIG_WATCHPOINT
-//printf("[Debug] g_img_size = %d\n", g_img_size); 
     WP *wp = head;
 
     while (wp) {
         bool success = true;
-        int32_t new_val = expr(wp->expr, &success);
+        word_t new_val = expr(wp->expr, &success);
 
         if (!success) {
-            printf("Watchpoint %d expression invalid: %s\n", wp->NO, wp->expr);
+            printf("Watchpoint %d expression invalid: %s\n",
+                   wp->NO, wp->expr);
             wp = wp->next;
             continue;
         }
 
-        // 检查监视点值是否变化
         if (new_val != wp->value) {
-            printf("Watchpoint %d triggered: %s\n", wp->NO, wp->expr);
-            printf("Old value = 0x%x, New value = 0x%x\n", wp->value, new_val);
+            printf("Watchpoint %d triggered: %s\n",
+                   wp->NO, wp->expr);
+            printf("Old value = 0x%x, New value = 0x%x\n",
+                   wp->value, new_val);
+
             wp->value = new_val;
-            nemu_state.state = NEMU_STOP; // CPU暂停
+            nemu_state.state = NEMU_STOP;
+            return;   // 只 return; 不带值
         }
-word_t pc = cpu.pc;
-        // 特殊处理 $pc
-if (strcmp(wp->expr, "$pc") == 0) {
-    if (pc < RESET_VECTOR || pc >= RESET_VECTOR + g_img_size) {
-        printf("PC out of valid program memory! Stopping CPU.\n");
-        nemu_state.state = NEMU_STOP;
-        return;  // <- 立即返回，阻止继续执行
-    }
-}
+
         wp = wp->next;
     }
 #endif
 }
-
-
-
-
-#endif // CONFIG_WATCHPOINT
