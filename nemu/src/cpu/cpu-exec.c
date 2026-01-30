@@ -40,7 +40,7 @@ void device_update();
  * --------------------------- */
 void cpu_exec(uint64_t n) {
     Decode s;
-    g_print_step = (n < MAX_INST_TO_PRINT);
+    g_print_step = (n < MAX_INST_TO_PRINT);  // 单步模式判断
 
     for (; n > 0; n--) {
         // ------------------------------
@@ -49,7 +49,7 @@ void cpu_exec(uint64_t n) {
         if (cpu.pc < RESET_VECTOR || cpu.pc >= RESET_VECTOR + g_img_size) {
             printf("[CPU] PC out of valid memory! PC = 0x%08x\n", cpu.pc);
             nemu_state.state = NEMU_STOP;
-            return;
+            break;  // break 而不是 return，确保循环结束后能正确统计
         }
 
         // ------------------------------
@@ -57,13 +57,12 @@ void cpu_exec(uint64_t n) {
         // ------------------------------
         s.pc   = cpu.pc;
         s.snpc = cpu.pc;
-        isa_exec_once(&s);
+        isa_exec_once(&s);      // 真正执行指令
         cpu.pc = s.dnpc;
-
         g_nr_guest_inst++;
 
         // ------------------------------
-        // 3️⃣ 可选：单步打印
+        // 3️⃣ 单步打印（可选）
         // ------------------------------
         if (g_print_step) {
 #ifdef CONFIG_ITRACE
@@ -73,22 +72,22 @@ void cpu_exec(uint64_t n) {
         }
 
         // ------------------------------
-        // 4️⃣ 可选：watchpoint
+        // 4️⃣ watchpoint（可选）
         // ------------------------------
 #ifdef CONFIG_WATCHPOINT
         check_watchpoints();
-        if (nemu_state.state != NEMU_RUNNING) return;
+        if (nemu_state.state != NEMU_RUNNING) break; // 只退出循环，不直接 return
 #endif
 
         // ------------------------------
-        // 5️⃣ 可选：difftest 对比
+        // 5️⃣ difftest 对比（可选）
         // ------------------------------
 #ifdef CONFIG_DIFFTEST
         difftest_step(s.pc, s.dnpc);
 #endif
 
         // ------------------------------
-        // 6️⃣ 更新设备
+        // 6️⃣ 设备更新（可选）
         // ------------------------------
 #ifdef CONFIG_DEVICE
         device_update();
@@ -96,25 +95,26 @@ void cpu_exec(uint64_t n) {
     }
 
     // ------------------------------
-    // 7️⃣ 更新 CPU 状态
+    // 7️⃣ 根据 CPU 状态输出信息
     // ------------------------------
     switch (nemu_state.state) {
         case NEMU_END:
         case NEMU_ABORT:
         case NEMU_QUIT:
             printf("Program execution ended.\n");
-            return;
+            break;
         default:
             nemu_state.state = NEMU_RUNNING;
     }
 
     // ------------------------------
-    // 8️⃣ 统计 CPU 时间
+    // 8️⃣ CPU 执行时间统计
     // ------------------------------
     uint64_t timer_start = get_time();
     uint64_t timer_end   = get_time();
     g_timer += timer_end - timer_start;
 }
+
 
 /* ---------------------------
  * 打印 CPU 信息与统计
