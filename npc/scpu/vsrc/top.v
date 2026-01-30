@@ -50,14 +50,16 @@ end
 reg [7:0] out_reg;
 always @(posedge clk or posedge rst) begin
     if (rst)
-        out_reg <= 8'd0;
-    else if (over)
-        out_reg <= rdata1;
+        out_reg <= 0;
+    else
+        out_reg <= rdata1; // 或者任何你想显示的信号
 end
+
 
 assign out_value = out_reg;
 
 
 seg seg0(.value(out_value), .seg_low(seg_low), .seg_high(seg_high));
+
 
 endmodule
