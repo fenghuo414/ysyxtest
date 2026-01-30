@@ -121,7 +121,7 @@ static int cmd_p(char *args) {
 int cmd_w(char *args) {
 #ifdef CONFIG_WATCHPOINT
     WP* wp = new_wp_for_expr(args);
-    if (!wp) return -1;  
+    if (!wp) return 0;  
 
     printf("Watchpoint %d set on '%s', initial value = 0x%08x\n",
            wp->NO, args, wp->value);
