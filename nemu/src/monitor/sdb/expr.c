@@ -102,7 +102,7 @@ static bool make_token(char *e) {
         //printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
 
         nr_token++;
-        position += len;  // 先拷贝，再移动 position
+        position += len; 
         matched = true;
         break;
       }
