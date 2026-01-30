@@ -101,6 +101,7 @@ void info_wp() {
 void check_watchpoints() {
 #ifdef CONFIG_WATCHPOINT
     WP *wp = head;
+    bool triggered = false;  // 标记是否有 watchpoint 触发
 
     while (wp) {
         bool success = true;
@@ -119,12 +120,17 @@ void check_watchpoints() {
             printf("Old value = 0x%x, New value = 0x%x\n",
                    wp->value, new_val);
 
-            wp->value = new_val;
-            nemu_state.state = NEMU_STOP;
-            return;   
+            wp->value = new_val;  // 更新值
+            triggered = true;      // 标记触发
         }
 
         wp = wp->next;
     }
+
+    // 遍历完所有 watchpoint 后再停机
+    if (triggered) {
+        nemu_state.state = NEMU_STOP;
+    }
 #endif
 }
+
