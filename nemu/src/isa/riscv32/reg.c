@@ -47,7 +47,7 @@ word_t isa_reg_str2val(const char *s, bool *success) {
     }
 
     // 支持寄存器别名
-    if (strcmp(s, "$0") == 0) { *success = true; return cpu.gpr[0]; }
+   
     if (strcmp(s, "ra") == 0) { *success = true; return cpu.gpr[1]; }
     if (strcmp(s, "sp") == 0) { *success = true; return cpu.gpr[2]; }
     if (strcmp(s, "gp") == 0) { *success = true; return cpu.gpr[3]; }
