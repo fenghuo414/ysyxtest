@@ -120,14 +120,23 @@ static int cmd_p(char *args) {
 
 int cmd_w(char *args) {
 #ifdef CONFIG_WATCHPOINT
+    if (args == NULL || *args == '\0') {
+        printf("Usage: w EXPR\n");
+        return 0;
+    }
+
     WP* wp = new_wp_for_expr(args);
-    if (!wp) return 0;  
+    if (!wp) {
+        // new_wp_for_expr 里已经打印过错误信息
+        return 0;
+    }
 
     printf("Watchpoint %d set on '%s', initial value = 0x%08x\n",
            wp->NO, args, wp->value);
 #endif
     return 0;
 }
+
 
 
 static int cmd_d(char *args) {
