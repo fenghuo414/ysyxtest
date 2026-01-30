@@ -17,24 +17,24 @@ void nvboard_bind_all_pins(Vtop* top) {
 }
 
 static void single_cycle() {
-   // dut.clk = 0;
-   // dut.eval();
-   // dut.clk = 1; 
+    dut.clk = 0;
+ dut.eval();
+    dut.clk = 1; 
     dut.eval();
 }
 
-//static void reset_n(int n) {
-  //  dut.rst = 1;
-//    while (n-- > 0) single_cycle();
-  //  dut.rst = 0;
-//}
+static void reset_n(int n) {
+    dut.rst = 1;
+    while (n-- > 0) single_cycle();
+    dut.rst = 0;
+}
 
 int main() {
     
     nvboard_init();
     nvboard_bind_all_pins(&dut);
-    // 先复位若干周期，确保内部状态初始化
-   // reset_n(10);
+     先复位若干周期，确保内部状态初始化
+    reset_n(10);
 
     while (1) {
         nvboard_update();
