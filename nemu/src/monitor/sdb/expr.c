@@ -243,8 +243,6 @@ int32_t eval(int p, int q, bool *success) {
   }
 }
 
-
-
 int get_operator_priority(int type) {
     switch(type) {
         case TK_AND: return 0;    // 最低优先级
@@ -256,7 +254,6 @@ int get_operator_priority(int type) {
         default: return 6;
     }
 }
-
 
 
 int is_right_assoc(int type) {
