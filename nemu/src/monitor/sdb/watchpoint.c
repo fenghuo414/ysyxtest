@@ -97,7 +97,6 @@ void info_wp() {
     }
 }
 
-/* ======================= 核心函数 ======================= */
 /* 返回 true 表示应该停机 */
 void check_watchpoints() {
 #ifdef CONFIG_WATCHPOINT
@@ -122,7 +121,7 @@ void check_watchpoints() {
 
             wp->value = new_val;
             nemu_state.state = NEMU_STOP;
-            return;   // 只 return; 不带值
+            return;   
         }
 
         wp = wp->next;

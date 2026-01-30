@@ -257,7 +257,7 @@ int get_operator_priority(int type) {
 
 
 int is_right_assoc(int type) {
-  return type == TK_NEG;   // 只有一元负号是右结合
+  return type == TK_NEG;   // 一元负号是右结合
 }
 
 int find_main_operator(int p, int q) {
