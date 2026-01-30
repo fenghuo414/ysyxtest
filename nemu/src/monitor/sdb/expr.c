@@ -98,7 +98,7 @@ static bool make_token(char *e) {
         strncpy(tokens[nr_token].str, e + position + pmatch.rm_so, len);
         tokens[nr_token].str[len] = '\0';
 
-        // 调试打印
+        
         //printf("type=%d str=%s\n", tokens[nr_token].type, tokens[nr_token].str);
 
         nr_token++;

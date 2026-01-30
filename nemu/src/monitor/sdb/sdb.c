@@ -23,7 +23,6 @@ void init_regex();
 void init_wp_pool();
 
 
-/* We use the `readline' library to provide more flexibility to read from stdin. */
 static char* rl_gets() {
   static char *line_read = NULL;
 
@@ -127,7 +126,7 @@ int cmd_w(char *args) {
 
     WP* wp = new_wp_for_expr(args);
     if (!wp) {
-        // new_wp_for_expr 里已经打印过错误信息
+       
         return 0;
     }
 
@@ -166,7 +165,7 @@ static struct {
  
 
 
-  /* TODO: Add more commands */
+  
 
 };
 
@@ -174,12 +173,12 @@ static struct {
 #define NR_CMD ARRLEN(cmd_table)
 
 static int cmd_help(char *args) {
-  /* extract the first argument */
+ 
   char *arg = strtok(NULL, " ");
   int i;
 
   if (arg == NULL) {
-    /* no argument given */
+    
     for (i = 0; i < NR_CMD; i ++) {
       printf("%s - %s\n", cmd_table[i].name, cmd_table[i].description);
     }
@@ -209,13 +208,11 @@ void sdb_mainloop() {
   for (char *str; (str = rl_gets()) != NULL; ) {
     char *str_end = str + strlen(str);
 
-    /* extract the first token as the command */
+    
     char *cmd = strtok(str, " ");
     if (cmd == NULL) { continue; }
 
-    /* treat the remaining string as the arguments,
-     * which may need further parsing
-     */
+    
     char *args = cmd + strlen(cmd) + 1;
     if (args >= str_end) {
       args = NULL;
