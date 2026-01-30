@@ -51,7 +51,7 @@ reg [7:0] out_reg;
 always @(posedge clk or posedge rst) begin
     if (rst)
         out_reg <= 8'd0;
-    else if (over)
+    else //if (over)
         out_reg <= rdata1;
 end
 
