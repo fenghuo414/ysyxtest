@@ -1,13 +1,11 @@
-/***************************************************************************************
-* Copyright (c) 2014-2024 Zihao Yu, Nanjing University
-***************************************************************************************/
+
 
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
 #include <locale.h>
 #include "../../monitor/sdb/sdb.h"
-     // for check_watchpoints
+  
 
 #define MAX_INST_TO_PRINT 10
 
@@ -18,9 +16,6 @@ static bool g_print_step = false;
 
 void device_update();
 
-/* ------------------------------------------
- * trace + difftest + watchpoint
- * ------------------------------------------ */
 static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
   if (ITRACE_COND) { log_write("%s\n", _this->logbuf); }
@@ -33,9 +28,7 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
 }
 
-/* ------------------------------------------
- * execute one instruction
- * ------------------------------------------ */
+
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
   s->snpc = pc;
@@ -68,10 +61,6 @@ static void exec_once(Decode *s, vaddr_t pc) {
       (uint8_t *)&s->isa.inst, ilen);
 #endif
 }
-
-/* ------------------------------------------
- * core execution loop
- * ------------------------------------------ */
 static void execute(uint64_t n) {
   Decode s;
   for (; n > 0; n--) {
@@ -90,9 +79,6 @@ static void execute(uint64_t n) {
 }
 
 
-/* ------------------------------------------
- * statistic
- * ------------------------------------------ */
 static void statistic() {
   IFNDEF(CONFIG_TARGET_AM, setlocale(LC_NUMERIC, ""));
 #define NUMBERIC_FMT MUXDEF(CONFIG_TARGET_AM, "%", "%'") PRIu64
@@ -110,9 +96,6 @@ void assert_fail_msg() {
   statistic();
 }
 
-/* ------------------------------------------
- * top-level cpu_exec
- * ------------------------------------------ */
 void cpu_exec(uint64_t n) {
   g_print_step = (n < MAX_INST_TO_PRINT);
 

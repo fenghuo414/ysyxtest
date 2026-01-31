@@ -1,7 +1,3 @@
-/***************************************************************************************
-* 生成器：随机生成 32 位无符号表达式及结果
-***************************************************************************************/
-
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +8,6 @@
 #define MAX_DEPTH 5
 #define BUF_SIZE 65536
 
-// ===================== 缓冲区 =====================
 static char buf[BUF_SIZE] = {};
 static char code_buf[BUF_SIZE + 128] = {};
 
@@ -24,82 +19,78 @@ static char *code_format =
 "  return 0; "
 "}";
 
-// ===================== 工具函数 =====================
 static void gen(char c) {
-    if (strlen(buf) + 2 < BUF_SIZE) {
-        size_t len = strlen(buf);
+    size_t len = strlen(buf);
+    if (len + 2 < BUF_SIZE) {
         buf[len] = c;
         buf[len+1] = '\0';
     }
 }
 
-static void gen_num() {
-    if (strlen(buf) + 12 >= BUF_SIZE) return;
+static void gen_num_any() {
     unsigned num = rand();
-    char tmp[12];
+    char tmp[16];
     sprintf(tmp, "%u", num);
     strcat(buf, tmp);
-    // 保证数字后有空格
     strcat(buf, " ");
 }
 
-
-static void gen_rand_op() {
-    char ops[] = "+-*/";
-    char op = ops[rand() % 4];
-    gen(op);
-    if (rand() % 2) strcat(buf, " ");
+static void gen_num_nonzero() {
+    unsigned num;
+    do { num = rand(); } while (num == 0);
+    char tmp[16];
+    sprintf(tmp, "%u", num);
+    strcat(buf, tmp);
+    strcat(buf, " ");
 }
 
-static int is_zero_expr(const char *s) {
-    while (*s == ' ') s++;
-    return (s[0] == '0' && (s[1] == '\0' || s[1] == ' ' || s[1] == '\n'));
-}
-
-// ===================== 随机表达式生成 =====================
-static void gen_rand_expr_depth(int depth) {
-    if (depth > MAX_DEPTH) {
-        gen_num();
+static void gen_rand_expr_depth(int depth, int *used_div) {
+    if (depth >= MAX_DEPTH) {
+        gen_num_any();
         return;
     }
 
     int choice = rand() % 3;
-    if (choice == 0) {
-        gen_num();
-    } else if (choice == 1) {
-        gen('(');
-        gen_rand_expr_depth(depth + 1);
-        gen(')');
-    } else {
-        gen_rand_expr_depth(depth + 1);
 
-        char ops[] = "+-*/";
-        char op = ops[rand() % 4];
+    if (choice == 0) {
+        gen_num_any();
+    }
+    else if (choice == 1) {
+        gen('(');
+        gen_rand_expr_depth(depth + 1, used_div);
+        gen(')');
+    }
+    else {
+        // 左子树
+        gen_rand_expr_depth(depth + 1, used_div);
+
+        char op;
+        if (*used_div) {
+            char ops[] = "+-*";
+            op = ops[rand() % 3];
+        } else {
+            char ops[] = "+-*/";
+            op = ops[rand() % 4];
+        }
+
         gen(op);
-        if (rand() % 2) strcat(buf, " ");
+        strcat(buf, " ");
 
         if (op == '/') {
-            char right[BUF_SIZE] = {};
-            do {
-                size_t old_len = strlen(buf);
-                buf[old_len] = '\0';
-                gen_rand_expr_depth(depth + 1);
-                strcpy(right, buf + old_len);
-                buf[old_len] = '\0';
-            } while (is_zero_expr(right));
-            strcat(buf, right);
+            *used_div = 1;
+            gen_num_nonzero();   // 右边永远只是一个非0数字
         } else {
-            gen_rand_expr_depth(depth + 1);
+            gen_rand_expr_depth(depth + 1, used_div);
         }
     }
 }
 
 void gen_rand_expr() {
     buf[0] = '\0';
-    gen_rand_expr_depth(0);
+    int used_div = 0;
+    gen_rand_expr_depth(0, &used_div);
 }
 
-// ===================== 主函数 =====================
 int main(int argc, char *argv[]) {
     srand(time(NULL));
     int loop = 1;
@@ -122,7 +113,11 @@ int main(int argc, char *argv[]) {
         assert(fp != NULL);
 
         unsigned result;
-        ret = fscanf(fp, "%u", &result); // 读取 32 位无符号
+        if (fscanf(fp, "%u", &result) != 1) {
+    fprintf(stderr, "read result failed\n");
+    return 1;
+}
+
         pclose(fp);
 
         printf("%u %s\n", result, buf);
