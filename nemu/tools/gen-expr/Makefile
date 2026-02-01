@@ -15,4 +15,19 @@
 
 NAME = gen-expr
 SRCS = gen-expr.c
+
+
 include $(NEMU_HOME)/scripts/build.mk
+
+
+CFLAGS += -Wall -Wdiv-by-zero
+
+
+run: $(NAME)
+	$(CC) $(CFLAGS) $(SRCS) -o $(NAME)
+	./$(NAME) 1000 > input
+
+
+clean:
+	rm -f $(NAME) /tmp/.code.c /tmp/.expr /tmp/.gcc_warnings.txt
+
