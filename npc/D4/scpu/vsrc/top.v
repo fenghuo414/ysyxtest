@@ -12,7 +12,7 @@ assign x1 = x1top;
 
 wire [31:0] pc_wire;
 wire [31:0] inst;
-wire [3:0] type;
+wire [3:0] optype;
 wire [3:0] rs1;
 wire [3:0] rs2;
 wire [11:0] imm;
@@ -34,7 +34,7 @@ rom rom0(
 );
 decoder decode0(
     .inst(inst), 
-    .type(type),
+    .optype(optype),
     .rs1(rs1),
     .rs2(rs2 ),
     .imm(imm),
@@ -53,7 +53,7 @@ regfile regfile0(
     .x1   	(x1top    )
 );
 alu alu0(
-    .type  (type  ),
+    .optype  (optype  ),
     .rd    (rd    ),
     .imm   (imm   ),
     .rd1   (rd1   ),

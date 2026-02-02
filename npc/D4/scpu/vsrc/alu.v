@@ -1,16 +1,15 @@
 module alu(
-    input  [3:0]  type,
+    input  [3:0]  optype,
     input  [4:0]  rd,
     input  [31:0]  imm,
     input  [31:0]  rd1,
     input  [31:0]  rd2,
 
-    output [31:0]  data,
-    output we
+    output [31:0] reg data,
+    output reg we
 );
-
 always @(*) begin
-    case (type)
+    case (optype)
         4'b0000: begin // addi
             data = rd1 + imm;
             we = 1'b1;
