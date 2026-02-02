@@ -35,4 +35,4 @@ clean:
 
 .PHONY: all sim clean
 
-include ../../Makefile
+include ../../../Makefile

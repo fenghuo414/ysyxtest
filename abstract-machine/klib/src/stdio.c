@@ -41,7 +41,6 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
         if (*fmt == 'd') {
             int x = va_arg(ap, int);
             out += print_int_to_buf(out, x);
-
         } 
         else if (*fmt == 's') {
             char *s = va_arg(ap, char *);
