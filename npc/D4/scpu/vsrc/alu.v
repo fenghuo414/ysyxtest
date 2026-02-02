@@ -5,7 +5,7 @@ module alu(
     input  [31:0]  rd1,
     input  [31:0]  rd2,
 
-    output [31:0] reg data,
+    output reg [31:0]  data,
     output reg we
 );
 always @(*) begin
