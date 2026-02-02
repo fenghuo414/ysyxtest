@@ -5,7 +5,7 @@ module decoder(
     output reg [3:0] rd,   
     output reg [3:0] rs1,  
     output reg [3:0] rs2,   
-    output reg [11:0] imm
+    output reg [31:0] imm
 );
 
 wire [6:0] opcode = inst[6:0];

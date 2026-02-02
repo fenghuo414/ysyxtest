@@ -15,7 +15,7 @@ wire [31:0] inst;
 wire [3:0] optype;
 wire [3:0] rs1;
 wire [3:0] rs2;
-wire [11:0] imm;
+wire [31:0] imm;
 wire [3:0] rd;
 wire [31:0] rd1;
 wire [31:0] rd2;

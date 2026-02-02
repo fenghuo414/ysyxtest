@@ -1,6 +1,6 @@
 module alu(
     input  [3:0]  optype,
-    input  [4:0]  rd,
+    input  [3:0]  rd,
     input  [31:0]  imm,
     input  [31:0]  rd1,
     input  [31:0]  rd2,
