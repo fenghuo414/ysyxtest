@@ -1,14 +1,16 @@
 module pc(
     input clk,
     input rst,
-
+    input [31:0]return1 ,
+    input [3:0]optype,
     output reg [31:0] pc
 );
 
 always @(posedge clk or posedge rst) begin
     if (rst)
         pc <= 32'b0;
-  
+    else if(optype==4'b0001)
+         pc <=return1;
     else
         pc <= pc + 4;
 end

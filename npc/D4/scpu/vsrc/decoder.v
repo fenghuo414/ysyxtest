@@ -21,12 +21,22 @@ always @(*) begin
     case (opcode)
         7'b0010011: begin 
             case(funct3)
-                3'b000: begin // addi
+                3'b000: begin 
                     optype = 4'b0000;
                     rd = inst[10:7];
                     rs1 = inst[18:15];
                     imm = {{20{inst[31]}}, inst[31:20]};
                 end
+            endcase
+        end
+        7'b1100111: begin 
+            case(funct3)
+                 3'b000: begin 
+                    optype = 4'b0001;
+                    rd = inst[10:7];
+                    rs1 = inst[18:15];
+                    imm = {{20{inst[31]}}, inst[31:20]};
+                 end
             endcase
         end
     endcase
