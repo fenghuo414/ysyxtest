@@ -8,7 +8,7 @@ module pc(
 
 always @(posedge clk or posedge rst) begin
     if (rst)
-        pc <= 32'b0;
+        pc <= 32'h8000_0000;
     else if(optype==4'b0001)
          pc <=return1;
     else

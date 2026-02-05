@@ -6,18 +6,21 @@ module regfile (
     input  [3:0] rs2,
     input  [31:0] data,
     input  [3:0] rd,
-
+    input  [3:0]  optype ,
     output [31:0] rd1,
     output [31:0] rd2,
-    output [31:0] regs_out[0:15] 
-
+    output [31:0] regs_out[0:15] ,
+    output reg [3:0]rdrd
 );
-   reg [4:0]rdrd;
    always @(*)begin
     rdrd = 32'b0;
-    if(rd==0)begin
-        rdrd=1;
-    end
+    if(rd!=0)
+        rdrd=rd;
+    else if((optype==4'b0100)||(optype==4'b0111))
+        rdrd=4'b0000;
+    else
+         rdrd=4'b0001;
+    
    end
 
 

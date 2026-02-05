@@ -4,12 +4,17 @@ OBJ_DIR = $(BUILD_DIR)/obj_dir
 BIN = $(OBJ_DIR)/V$(TOPNAME)
 
 VERILATOR = verilator
-# 忽略部分 warning，不让 warning 当 error
+
 VERILATOR_FLAGS = -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC -Wno-WIDTHEXPAND -Wno-CASEINCOMPLETE \
                   --cc --exe --build --trace-fst -Mdir $(OBJ_DIR)
 
 VSRC = $(shell find vsrc -name "*.v")
 CSRC = $(shell find csrc -name "*.cpp")
+
+HEX ?= build/mem.hex  # 默认值，可以被外部覆盖
+
+
+
 
 all: sim
 
@@ -22,11 +27,11 @@ sim:
 	$(VERILATOR) $(VERILATOR_FLAGS) \
 		--top-module $(TOPNAME) \
 		$(VSRC) $(CSRC) \
-		$(NVBOARD_HOME)/build/nvboard.a \
+
 		$(addprefix -CFLAGS , $(CXXFLAGS)) \
 		$(addprefix -LDFLAGS , $(LDFLAGS))
-	# 编译生成的可执行文件
-	$(BIN)
+	# 编译生成的可执行文件并运行，传入 HEX 文件
+	$(BIN) $(HEX)
 
 clean:
 	rm -rf $(BUILD_DIR)

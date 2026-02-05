@@ -1,3 +1,6 @@
+import "DPI-C" function void npc_trap(input int code, input int pc);
+
+
 module top(
     input clk,
     input rst,
@@ -8,24 +11,42 @@ module top(
     output [31:0] imm,
     output [31:0] rd1,
     output we,
-    output [3:0] rd
+    output [3:0] rd,
+    output [3:0] rdrd,
+    output wen,
+    output [31:0] wdata,
+    output [31:0] rdata,
+    output [31:0] addr,
+    output [3:0] wmask,
+    output [3:0] optype,
+    output [31:0] inst,
+    output reg halt_flag
 );
+always @(posedge clk) begin
+        if (inst == 32'h00100073) begin  
+            halt_flag <= 1;
+        end else begin
+            halt_flag <= 0;
+        end
+    end
 
 assign pc = pc_wire;
 
-
+wire  valid;
 wire [31:0] pc_wire;
-wire [31:0] inst;
-wire [3:0] optype;
+
+
 wire [3:0] rs1;
 wire [3:0] rs2;
+wire [3:0] rmask;
+reg [31:0] mem_rdata;
 
+always @(posedge clk) begin
+  mem_rdata <= rdata;   // 接 memory 输出
+end
 
 
 wire [31:0] rd2;
-
-
-
 
 
 pc pc0(
@@ -57,11 +78,15 @@ regfile regfile0(
     .rd   	(rd    ),
     .rd1  	(rd1   ),
     .rd2  	(rd2   ),
-    .regs_out(regs_out)
+    .regs_out(regs_out),
+    .rdrd(rdrd),
+    .optype(optype)
 );
 
 
 alu alu0(
+   
+    .regs_out(regs_out),
     .clk(clk),
     .optype  (optype  ),
     .pc(pc_wire),
@@ -71,9 +96,26 @@ alu alu0(
     .rd1   (rd1   ),
     .rd2   (rd2   ),
     .data  (data  ),
-    .we    (we    )
+    .we    (we   ),
+    .wmask(wmask),
+    .addr(addr),
+    .wdata(wdata),
+    .wen(wen),
+    .rdata(mem_rdata),
+    .rmask(rmask),
+    .valid(valid)
 );
 
+memory memory0(
+
+    .valid(valid),
+    .wen(wen),
+    .addr(addr),
+    .wdata(wdata),
+    .wmask(wmask),
+ 
+    .rdata(rdata)
+);
 
 
 

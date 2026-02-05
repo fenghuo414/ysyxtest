@@ -1,5 +1,6 @@
 #include <am.h>
 #include <klib-macros.h>
+#include <stdint.h>
 
 extern char _heap_start;
 int main(const char *args);
@@ -9,16 +10,25 @@ extern char _pmem_start;
 #define PMEM_END  ((uintptr_t)&_pmem_start + PMEM_SIZE)
 
 Area heap = RANGE(&_heap_start, PMEM_END);
-static const char mainargs[MAINARGS_MAX_LEN] = TOSTRING(MAINARGS_PLACEHOLDER); // defined in CFLAGS
+static const char mainargs[MAINARGS_MAX_LEN] = TOSTRING(MAINARGS_PLACEHOLDER); 
 
 void putch(char ch) {
+   
 }
 
 void halt(int code) {
-  while (1);
+  
+    asm volatile(
+        "mv a0, %0\n"   
+        "ebreak\n"      
+        :
+        : "r"(code)
+        : "a0"
+    );
+    while(1); 
 }
 
 void _trm_init() {
-  int ret = main(mainargs);
-  halt(ret);
+    int ret = main(mainargs);
+    halt(ret);
 }
