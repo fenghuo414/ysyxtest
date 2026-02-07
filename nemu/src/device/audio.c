@@ -29,19 +29,110 @@ enum {
 
 static uint8_t *sbuf = NULL;
 static uint32_t *audio_base = NULL;
+static uint32_t sbuf_size = 0;
+static uint32_t sbuf_count = 0;
+static uint32_t sbuf_rpos = 0;
+static SDL_mutex *audio_mutex = NULL;
+
+static void audio_lock() {
+  if (audio_mutex) {
+    SDL_LockMutex(audio_mutex);
+  }
+}
+
+static void audio_unlock() {
+  if (audio_mutex) {
+    SDL_UnlockMutex(audio_mutex);
+  }
+}
+
+static void audio_play(void *userdata, uint8_t *stream, int len) {
+  int nread = 0;
+  audio_lock();
+  if (sbuf_count < (uint32_t)len) {
+    nread = sbuf_count;
+  } else {
+    nread = len;
+  }
+
+  for (int i = 0; i < nread; i++) {
+    stream[i] = sbuf[sbuf_rpos];
+    sbuf_rpos = (sbuf_rpos + 1) % sbuf_size;
+  }
+  sbuf_count -= nread;
+  audio_base[reg_count] = sbuf_count;
+  audio_unlock();
+
+  if (nread < len) {
+    memset(stream + nread, 0, len - nread);
+  }
+}
+
+static void audio_init_sdl() {
+  SDL_AudioSpec s = {};
+  s.freq = audio_base[reg_freq];
+  s.format = AUDIO_S16SYS;
+  s.channels = audio_base[reg_channels];
+  s.samples = audio_base[reg_samples];
+  s.callback = audio_play;
+  s.userdata = NULL;
+
+  sbuf_count = 0;
+  sbuf_rpos = 0;
+  audio_base[reg_count] = 0;
+
+  if (audio_mutex == NULL) {
+    audio_mutex = SDL_CreateMutex();
+  }
+
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) {
+    SDL_OpenAudio(&s, NULL);
+    SDL_PauseAudio(0);
+  }
+}
 
 static void audio_io_handler(uint32_t offset, int len, bool is_write) {
+  if (!is_write) {
+    return;
+  }
+
+  uint32_t reg = offset / sizeof(uint32_t);
+  if (reg == reg_init) {
+    audio_init_sdl();
+  }
+}
+
+static void audio_sbuf_io_handler(uint32_t offset, int len, bool is_write) {
+  if (!is_write) {
+    return;
+  }
+
+  audio_lock();
+  if (sbuf_count + (uint32_t)len > sbuf_size) {
+    sbuf_count = sbuf_size;
+  } else {
+    sbuf_count += len;
+  }
+  audio_base[reg_count] = sbuf_count;
+  audio_unlock();
 }
 
 void init_audio() {
   uint32_t space_size = sizeof(uint32_t) * nr_reg;
   audio_base = (uint32_t *)new_space(space_size);
+  audio_base[reg_freq] = 0;
+  audio_base[reg_channels] = 0;
+  audio_base[reg_samples] = 0;
+  audio_base[reg_sbuf_size] = CONFIG_SB_SIZE;
+  audio_base[reg_init] = 0;
+  audio_base[reg_count] = 0;
 #ifdef CONFIG_HAS_PORT_IO
   add_pio_map ("audio", CONFIG_AUDIO_CTL_PORT, audio_base, space_size, audio_io_handler);
 #else
   add_mmio_map("audio", CONFIG_AUDIO_CTL_MMIO, audio_base, space_size, audio_io_handler);
 #endif
 
-  sbuf = (uint8_t *)new_space(CONFIG_SB_SIZE);
-  add_mmio_map("audio-sbuf", CONFIG_SB_ADDR, sbuf, CONFIG_SB_SIZE, NULL);
+  sbuf_size = CONFIG_SB_SIZE;
+  sbuf = (uint8_t *)new_space(sbuf_size);
+  add_mmio_map("audio-sbuf", CONFIG_SB_ADDR, sbuf, sbuf_size, audio_sbuf_io_handler);
 }
