@@ -58,6 +58,32 @@ static int buf_putu(char **out, size_t *remain, unsigned int x, unsigned int bas
     return cnt;
 }
 
+static int buf_putu_pad(char **out, size_t *remain, unsigned int x, unsigned int base, int upper, int width, char pad) {
+    char tmp[32];
+    int len = 0;
+    if (x == 0) {
+        tmp[len++] = '0';
+    } else {
+        while (x > 0) {
+            unsigned int digit = x % base;
+            if (digit < 10) {
+                tmp[len++] = (char)('0' + digit);
+            } else {
+                tmp[len++] = (char)((upper ? 'A' : 'a') + (digit - 10));
+            }
+            x /= base;
+        }
+    }
+    int cnt = 0;
+    for (int i = len; i < width; i++) {
+        cnt += buf_putc(out, remain, pad);
+    }
+    for (int i = len - 1; i >= 0; i--) {
+        cnt += buf_putc(out, remain, tmp[i]);
+    }
+    return cnt;
+}
+
 static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
     size_t remain = size;
     int total = 0;
@@ -69,24 +95,50 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
         }
 
         fmt++;
+        int width = 0;
+        char pad = ' ';
+        if (*fmt == '0') {
+            pad = '0';
+            fmt++;
+        }
+        while (*fmt >= '0' && *fmt <= '9') {
+            width = width * 10 + (*fmt - '0');
+            fmt++;
+        }
+
         if (*fmt == 'd') {
             int x = va_arg(ap, int);
             if (x < 0) {
-                total += buf_putc(&out, &remain, '-');
                 unsigned int ux = (unsigned int)(-(x + 1)) + 1u;
-                total += buf_putu(&out, &remain, ux, 10, 0);
+                if (pad == '0' && width > 0) {
+                    total += buf_putc(&out, &remain, '-');
+                    total += buf_putu_pad(&out, &remain, ux, 10, 0, width - 1, pad);
+                } else {
+                    int digits = 0;
+                    unsigned int tmp = ux;
+                    do {
+                        digits++;
+                        tmp /= 10;
+                    } while (tmp > 0);
+                    int total_width = digits + 1;
+                    for (int i = total_width; i < width; i++) {
+                        total += buf_putc(&out, &remain, pad);
+                    }
+                    total += buf_putc(&out, &remain, '-');
+                    total += buf_putu(&out, &remain, ux, 10, 0);
+                }
             } else {
-                total += buf_putu(&out, &remain, (unsigned int)x, 10, 0);
+                total += buf_putu_pad(&out, &remain, (unsigned int)x, 10, 0, width, pad);
             }
         } else if (*fmt == 'u') {
             unsigned int x = va_arg(ap, unsigned int);
-            total += buf_putu(&out, &remain, x, 10, 0);
+            total += buf_putu_pad(&out, &remain, x, 10, 0, width, pad);
         } else if (*fmt == 'x') {
             unsigned int x = va_arg(ap, unsigned int);
-            total += buf_putu(&out, &remain, x, 16, 0);
+            total += buf_putu_pad(&out, &remain, x, 16, 0, width, pad);
         } else if (*fmt == 'X') {
             unsigned int x = va_arg(ap, unsigned int);
-            total += buf_putu(&out, &remain, x, 16, 1);
+            total += buf_putu_pad(&out, &remain, x, 16, 1, width, pad);
         } else if (*fmt == 'p') {
             uintptr_t x = (uintptr_t)va_arg(ap, void *);
             total += buf_puts(&out, &remain, "0x");
