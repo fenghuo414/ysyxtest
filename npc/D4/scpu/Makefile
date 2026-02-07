@@ -13,9 +13,6 @@ CSRC = $(shell find csrc -name "*.cpp")
 
 HEX ?= build/mem.hex  # 默认值，可以被外部覆盖
 
-
-
-
 all: sim
 
 $(shell mkdir -p $(OBJ_DIR))

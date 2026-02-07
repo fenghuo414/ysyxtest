@@ -4,11 +4,12 @@
 #include <iostream>
 #include <string>
 
-// ROM 内存
+
 static std::vector<uint32_t> rom_mem;
 
-// ROM 起始地址
 static const uint32_t ROM_BASE = 0x80000000;
+
+extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask);
 
 // Helper: convert 2 hex chars to a byte
 static uint8_t hex2byte(const char* s) {
@@ -57,18 +58,18 @@ void init_rom(const char* filename) {
         }
         if(rec_type != 0x00) continue; // skip other types
 
-        for(uint8_t i=0;i+3<byte_count;i+=4) {
-            uint32_t inst = 0;
-            inst |= hex2byte(line.c_str()+9+i*2+0);
-            inst |= hex2byte(line.c_str()+9+i*2+2) << 8;
-            inst |= hex2byte(line.c_str()+9+i*2+4) << 16;
-            inst |= hex2byte(line.c_str()+9+i*2+6) << 24;
-
+        for(uint8_t i=0;i<byte_count;i++) {
+            uint8_t byte = hex2byte(line.c_str()+9+i*2);
             uint32_t full_addr = upper_addr + addr + i;
             if(full_addr < ROM_BASE) continue;
+
+            pmem_write(full_addr, byte, 0x1);
+
             uint32_t word_addr = (full_addr - ROM_BASE) >> 2;
+            uint32_t byte_offset = (full_addr - ROM_BASE) & 0x3;
             if(word_addr >= rom_mem.size()) rom_mem.resize(word_addr+1);
-            rom_mem[word_addr] = inst;
+            uint32_t shift = byte_offset * 8;
+            rom_mem[word_addr] = (rom_mem[word_addr] & ~(0xffu << shift)) | (static_cast<uint32_t>(byte) << shift);
         }
     }
 
@@ -78,8 +79,8 @@ void init_rom(const char* filename) {
 
 // 外部接口
 extern "C" uint32_t rom_read(uint32_t pc) {
-    if(pc < ROM_BASE) return 0x00100073; // ebreak
+    if(pc < ROM_BASE) return 0x00100073; 
     uint32_t addr = (pc - ROM_BASE) >> 2;
     if(addr < rom_mem.size()) return rom_mem[addr];
-    return 0x00100073; // 超出范围返回 ebreak
+    return 0x00100073; 
 }

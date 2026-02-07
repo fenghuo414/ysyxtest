@@ -9,6 +9,50 @@
 
 #define MAX_INST_TO_PRINT 10
 
+#ifdef CONFIG_ITRACE
+#define IRINGBUF_SIZE 32
+
+typedef struct {
+  vaddr_t pc;
+  char logbuf[128];
+  bool valid;
+} ITraceRingEntry;
+
+static ITraceRingEntry iringbuf[IRINGBUF_SIZE];
+static int iringbuf_pos = 0;
+static int iringbuf_count = 0;
+
+static void iringbuf_push(vaddr_t pc, const char *logbuf) {
+  ITraceRingEntry *entry = &iringbuf[iringbuf_pos];
+  entry->pc = pc;
+  snprintf(entry->logbuf, sizeof(entry->logbuf), "%s", logbuf);
+  entry->valid = true;
+
+  iringbuf_pos = (iringbuf_pos + 1) % IRINGBUF_SIZE;
+  if (iringbuf_count < IRINGBUF_SIZE) {
+    iringbuf_count++;
+  }
+}
+
+static void iringbuf_dump(vaddr_t halt_pc) {
+  if (iringbuf_count == 0) {
+    return;
+  }
+
+  printf("iringbuf:\n");
+  int start = (iringbuf_pos - iringbuf_count + IRINGBUF_SIZE) % IRINGBUF_SIZE;
+  for (int i = 0; i < iringbuf_count; i++) {
+    int idx = (start + i) % IRINGBUF_SIZE;
+    ITraceRingEntry *entry = &iringbuf[idx];
+    if (!entry->valid) {
+      continue;
+    }
+    const char *mark = (entry->pc == halt_pc) ? "--> " : "    ";
+    printf("%s%s\n", mark, entry->logbuf);
+  }
+}
+#endif
+
 CPU_state cpu = {};
 uint64_t g_nr_guest_inst = 0;
 static uint64_t g_timer = 0; // unit: us
@@ -59,6 +103,8 @@ static void exec_once(Decode *s, vaddr_t pc) {
   disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
       MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc),
       (uint8_t *)&s->isa.inst, ilen);
+
+  iringbuf_push(s->pc, s->logbuf);
 #endif
 }
 static void execute(uint64_t n) {
@@ -128,6 +174,9 @@ void cpu_exec(uint64_t n) {
             ANSI_FMT("HIT GOOD TRAP", ANSI_FG_GREEN) :
             ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
           nemu_state.halt_pc);
+      if (nemu_state.state == NEMU_ABORT) {
+        IFDEF(CONFIG_ITRACE, iringbuf_dump(nemu_state.halt_pc));
+      }
       // fall through
     case NEMU_QUIT:
       statistic();

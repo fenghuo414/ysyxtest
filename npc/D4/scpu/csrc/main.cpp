@@ -4,10 +4,10 @@
 #include <cstdint>
 #include "verilated_fst_c.h"
 
-// ROM 初始化
+
 extern void init_rom(const char *filename);
 
-// 获取 RAM 高地址（用于栈指针）
+
 extern "C" uint32_t get_mem_top();
 
 int main(int argc, char **argv) {
@@ -18,10 +18,10 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // 加载程序到 ROM
+   
     init_rom(argv[1]); 
 
-    // 实例化顶层模块
+    
     Vtop* top = new Vtop;
     VerilatedFstC* tfp = nullptr;
 
@@ -42,8 +42,7 @@ int main(int argc, char **argv) {
     }
     top->rst = 0;
 
-    // 初始化栈指针 x2 = MEM_BASE + RAM_SIZE
-    top->regs_out[2] = get_mem_top();
+ 
 
     // 主循环
     uint64_t time = 2; // 时间计数，从 reset 后开始
