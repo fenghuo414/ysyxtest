@@ -19,12 +19,12 @@
 // this is not consistent with uint8_t
 // but it is ok since we do not access the array directly
 static const uint32_t img [] = {
-0x01000293,
-0x00a00313,
-0x000280e7,
-0x00000513,
-0x00130313,
-0x00008067
+0x800012b7, // lui  t0, 0x80001   (t0 = 0x80001000)
+0x12300313, // addi t1, zero, 0x123
+0x0062a023, // sw   t1, 0(t0)
+0x0002a383, // lw   t2, 0(t0)
+0x00000513, // addi a0, zero, 0
+0x00100073  // ebreak
 };
 
 static void restart() {
