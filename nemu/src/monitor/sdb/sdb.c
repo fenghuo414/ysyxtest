@@ -1,7 +1,3 @@
-#ifndef CONFIG_WATCHPOINT
-#define CONFIG_WATCHPOINT 1
-#endif
-
 #include <isa.h>
 #include <cpu/cpu.h>
 #include <readline/readline.h>
@@ -71,7 +67,11 @@ static int cmd_info(char *args) {
         isa_reg_display();  // 原来的寄存器输出
     } 
     else if (strcmp(args, "w") == 0) { 
+  #ifdef CONFIG_WATCHPOINT
         info_wp();          // 新增监视点输出
+  #else
+      printf("Watchpoint is disabled.\n");
+  #endif
     }
     else { 
         printf("Unknown info command '%s'\n", args); 
@@ -140,8 +140,12 @@ int cmd_w(char *args) {
 
 static int cmd_d(char *args) {
     if (!args) { printf("Usage: d N\n"); return 0; }
+#ifdef CONFIG_WATCHPOINT
     int no = atoi(args);
     delete_wp(no);
+#else
+  printf("Watchpoint is disabled.\n");
+#endif
     return 0;
 }
 
@@ -240,7 +244,9 @@ void init_sdb() {
   init_regex();
 
   /* Initialize the watchpoint pool. */
+#ifdef CONFIG_WATCHPOINT
   init_wp_pool();
+#endif
 }
 
 

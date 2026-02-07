@@ -1,3 +1,5 @@
+#ifdef CONFIG_WATCHPOINT
+
 #include <isa.h>
 #include <cpu/cpu.h>
 #include "sdb.h"
@@ -133,4 +135,6 @@ void check_watchpoints() {
     }
 #endif
 }
+
+#endif
 
