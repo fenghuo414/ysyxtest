@@ -151,6 +151,16 @@ config ITRACE_COND
   string "Only trace instructions when the condition is true"
   default "true"
 
+config FTRACE
+  depends on TRACE && TARGET_NATIVE_ELF && ENGINE_INTERPRETER
+  bool "Enable function tracer"
+  default n
+
+config FTRACE_COND
+  depends on FTRACE
+  string "Only trace function call/return when the condition is true"
+  default "true"
+
 config MTRACE
   depends on TRACE && TARGET_NATIVE_ELF && MODE_SYSTEM
   bool "Enable memory tracer"

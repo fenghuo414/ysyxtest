@@ -15,7 +15,7 @@ word_t expr(char *e, bool *success);
 
 
 int main(int argc, char *argv[]) {
-    // expr 测试模式
+    
    if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
      init_regex();
     const char *input_file = argv[2];
@@ -57,7 +57,7 @@ int main(int argc, char *argv[]) {
     return 0;
 }
 
-    // NEMU 原流程
+    
 #ifdef CONFIG_TARGET_AM
     am_init_monitor();
 #else
@@ -67,9 +67,9 @@ int main(int argc, char *argv[]) {
 
     engine_start();
     if (nemu_state.state == NEMU_ABORT) {
-        return 1;  // CPU 异常
+        return 1; 
     } else {
-        return 0;  // 正常退出，包括 NEMU_QUIT
+        return 0; 
     }
    
 }
