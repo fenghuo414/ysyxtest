@@ -12,6 +12,7 @@
 #define LOOP_DETECT_BUF 64
 #define LOOP_DETECT_MAX_PERIOD 16
 #define LOOP_DETECT_REPEATS 6
+#define LOOP_DETECT_MIN_INST 100000
 
 #ifdef CONFIG_ITRACE
 #define IRINGBUF_SIZE 32
@@ -156,7 +157,7 @@ static void execute(uint64_t n) {
 
     trace_and_difftest(&s, cpu.pc);
 
-    if (loop_detect_update(s.pc)) {
+    if (g_nr_guest_inst > LOOP_DETECT_MIN_INST && loop_detect_update(s.pc)) {
       nemu_state.state = NEMU_STOP;
       nemu_state.halt_pc = s.pc;
       Log("Suspected infinite loop at pc = " FMT_WORD, s.pc);
