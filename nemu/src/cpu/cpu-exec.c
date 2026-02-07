@@ -9,6 +9,10 @@
 
 #define MAX_INST_TO_PRINT 10
 
+#define LOOP_DETECT_BUF 64
+#define LOOP_DETECT_MAX_PERIOD 16
+#define LOOP_DETECT_REPEATS 3
+
 #ifdef CONFIG_ITRACE
 #define IRINGBUF_SIZE 32
 
@@ -52,6 +56,43 @@ static void iringbuf_dump(vaddr_t halt_pc) {
   }
 }
 #endif
+
+static vaddr_t loop_buf[LOOP_DETECT_BUF];
+static int loop_pos = 0;
+static int loop_count = 0;
+
+static bool loop_detect_update(vaddr_t pc) {
+  loop_buf[loop_pos] = pc;
+  loop_pos = (loop_pos + 1) % LOOP_DETECT_BUF;
+  if (loop_count < LOOP_DETECT_BUF) {
+    loop_count++;
+  }
+
+  for (int period = 1; period <= LOOP_DETECT_MAX_PERIOD; period++) {
+    int needed = period * LOOP_DETECT_REPEATS;
+    if (loop_count < needed) {
+      continue;
+    }
+
+    bool match = true;
+    for (int r = 1; r < LOOP_DETECT_REPEATS && match; r++) {
+      for (int i = 0; i < period; i++) {
+        int idx_a = (loop_pos - 1 - i - (r - 1) * period + LOOP_DETECT_BUF) % LOOP_DETECT_BUF;
+        int idx_b = (loop_pos - 1 - i - r * period + LOOP_DETECT_BUF) % LOOP_DETECT_BUF;
+        if (loop_buf[idx_a] != loop_buf[idx_b]) {
+          match = false;
+          break;
+        }
+      }
+    }
+
+    if (match) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 CPU_state cpu = {};
 uint64_t g_nr_guest_inst = 0;
@@ -114,6 +155,13 @@ static void execute(uint64_t n) {
     g_nr_guest_inst++;
 
     trace_and_difftest(&s, cpu.pc);
+
+    if (loop_detect_update(s.pc)) {
+      nemu_state.state = NEMU_STOP;
+      nemu_state.halt_pc = s.pc;
+      Log("Suspected infinite loop at pc = " FMT_WORD, s.pc);
+      break;
+    }
 
 #ifdef CONFIG_WATCHPOINT
     check_watchpoints();
