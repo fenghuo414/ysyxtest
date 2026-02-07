@@ -25,7 +25,14 @@ $(BINARY):: compile_git
 # Some convenient rules
 
 override ARGS ?= --log=$(BUILD_DIR)/nemu-log.txt
-override ARGS += $(ARGS_DIFF) -b
+override ARGS += $(ARGS_DIFF)
+
+# By default, NEMU runs in batch mode (-b) when using `make run`.
+# Set BATCH=0 to enter the interactive monitor, e.g. `make BATCH=0 run`.
+BATCH ?= 1
+ifeq ($(BATCH),1)
+override ARGS += -b
+endif
 
 # Command to execute NEMU
 IMG ?=
