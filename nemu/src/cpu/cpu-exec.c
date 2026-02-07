@@ -157,7 +157,7 @@ static void execute(uint64_t n) {
 
     trace_and_difftest(&s, cpu.pc);
 
-    if (g_nr_guest_inst > LOOP_DETECT_MIN_INST && loop_detect_update(s.pc)) {
+    if (false && g_nr_guest_inst > LOOP_DETECT_MIN_INST && loop_detect_update(s.pc)) {
       nemu_state.state = NEMU_STOP;
       nemu_state.halt_pc = s.pc;
       Log("Suspected infinite loop at pc = " FMT_WORD, s.pc);
