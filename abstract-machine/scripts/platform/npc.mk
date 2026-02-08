@@ -26,6 +26,22 @@ image: image-dep
 	@$(OBJCOPY) -S --set-section-flags .bss=alloc,contents -O binary $(IMAGE).elf $(IMAGE).bin
 
 run: insert-arg
-	echo "TODO: add command here to run simulation"
+    @echo "=== Run on NPC ==="
+    @if [ -f $(IMAGE).elf ]; then \
+      echo "Converting $(IMAGE).elf -> $(IMAGE).hex"; \
+      $(OBJCOPY) -O ihex $(IMAGE).elf $(IMAGE).hex; \
+    fi; \
+    # locate NPC executable: prefer AM_HOME relative build, then local build, or fail
+    if [ -x "$(AM_HOME)/../npc/D4/scpu/build/obj_dir/Vtop" ]; then \
+      NPC_EXE="$(AM_HOME)/../npc/D4/scpu/build/obj_dir/Vtop"; \
+    elif [ -x "build/obj_dir/Vtop" ]; then \
+      NPC_EXE="build/obj_dir/Vtop"; \
+    elif command -v Vtop >/dev/null 2>&1; then \
+      NPC_EXE="$(shell command -v Vtop)"; \
+    else \
+      echo "NPC executable not found. Build npc or set NPC_EXE path in Makefile."; exit 1; \
+    fi; \
+    echo "Running $(IMAGE).hex on $$NPC_EXE"; \
+    $$NPC_EXE $(IMAGE).hex
 
 .PHONY: insert-arg
