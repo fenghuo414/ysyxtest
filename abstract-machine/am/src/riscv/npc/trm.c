@@ -12,8 +12,10 @@ extern char _pmem_start;
 Area heap = RANGE(&_heap_start, PMEM_END);
 static const char mainargs[MAINARGS_MAX_LEN] = TOSTRING(MAINARGS_PLACEHOLDER); 
 
+/* write a byte to NPC serial MMIO at 0x10000000 */
 void putch(char ch) {
-   
+    volatile char *serial = (volatile char *)0x10000000u;
+    *serial = ch;
 }
 
 void halt(int code) {

@@ -20,6 +20,10 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
     const uint32_t RTC_ADDR_HI = 0x10000008u; /* high 32 bits */
 
     uint32_t aligned = raddr & ~0x3u;
+    if (aligned == SERIAL_ADDR) {
+        /* reading from serial MMIO: return 0 */
+        return 0;
+    }
     if (aligned == RTC_ADDR_LO || aligned == RTC_ADDR_HI) {
         struct timespec ts;
 
