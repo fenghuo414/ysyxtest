@@ -166,10 +166,6 @@ static struct {
   { "p", "Evaluate expression", cmd_p },
   { "w", "Set a watchpoint on expression", cmd_w },
   { "d", "Delete watchpoint by number", cmd_d },
- 
-
-
-  
 
 };
 
