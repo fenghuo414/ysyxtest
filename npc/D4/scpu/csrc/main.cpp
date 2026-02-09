@@ -4,6 +4,9 @@
 #include <cstdint>
 #include "verilated_fst_c.h"
 #include <cstdio>
+#include "monitor/trace.h"
+#include "monitor/iringbuf.h"
+#include "difftest.h"
 
 
 extern void init_rom(const char *filename);
@@ -19,6 +22,18 @@ extern "C" void check_watchpoints(void) __attribute__((weak));
 
 static Vtop* top = nullptr;
 
+static void dump_regs() {
+    static const char *names[32] = {
+        "0",  "ra", "sp", "gp", "tp", "t0", "t1", "t2",
+        "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
+        "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
+        "s8", "s9", "s10","s11","t3", "t4", "t5", "t6"
+    };
+    for (int i = 0; i < 32; i++) {
+        printf("%-3s = 0x%08x\n", names[i], top->regs_out[i]);
+    }
+}
+
 extern "C" uint32_t npc_get_pc(void) {
     return top ? top->pc : 0u;
 }
@@ -32,9 +47,20 @@ extern "C" uint32_t npc_get_reg(int idx) {
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
 
+    const char *ref_so = getenv("REF_SO");
+    bool difftest_on = false;
+
     if(argc < 2) {
         std::cerr << "Usage: " << argv[0] << " program.hex\n";
         return 1;
+    }
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--diff") == 0) {
+            difftest_on = true;
+        } else if (strcmp(argv[i], "--ref") == 0 && i + 1 < argc) {
+            ref_so = argv[i + 1];
+            i++;
+        }
     }
     if (sdb_init) sdb_init(argc, argv);
    
@@ -42,6 +68,12 @@ int main(int argc, char **argv) {
 
     
     top = new Vtop;
+    if (difftest_on) {
+        difftest_init(ref_so, 0);
+        if (!difftest_is_enabled()) {
+            fprintf(stderr, "difftest: disabled (missing ref so). Use --ref <path> or set REF_SO.\n");
+        }
+    }
     VerilatedFstC* tfp = nullptr;
 
     top->clk = 0;
@@ -68,10 +100,14 @@ int main(int argc, char **argv) {
     while(!Verilated::gotFinish()) {
         device_timer_tick();
         if (sdb_poll) sdb_poll();
+        uint32_t pc_before = top->pc;
         top->clk = 0; top->eval();
         if(tfp) tfp->dump(time++);
         top->clk = 1; top->eval();
         if(tfp) tfp->dump(time++);
+        if (difftest_is_enabled()) {
+            difftest_step(pc_before, top->pc, top->regs_out);
+        }
             if (sdb_after_step) sdb_after_step();
             if (check_watchpoints) check_watchpoints();
       
@@ -79,8 +115,11 @@ int main(int argc, char **argv) {
             if(top->regs_out[10] == 0) {  // a0 = x10
                 printf("HIT GOOD TRAP at pc = 0x%08x\n", top->pc);
             } else {
-                printf("HIT BAD TRAP at pc = 0x%08x, code = %d\n",
+                printf("npc: ABORT at pc = 0x%08x, code = %d\n",
                        top->pc, top->regs_out[10]);
+                dump_regs();
+                printf("iringbuf:\n");
+                iringbuf_print(stdout, top->pc);
             }
             break;
         }
@@ -88,6 +127,7 @@ int main(int argc, char **argv) {
     }
 
     if(tfp) tfp->close();
+    trace_close();
     top->final();
     delete top;
     return 0;

@@ -1,0 +1,95 @@
+#include "difftest.h"
+#include <assert.h>
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { DIFFTEST_TO_DUT, DIFFTEST_TO_REF };
+
+static void (*ref_difftest_memcpy)(uint32_t addr, void *buf, size_t n, bool direction) = NULL;
+static void (*ref_difftest_regcpy)(void *dut, bool direction) = NULL;
+static void (*ref_difftest_exec)(uint64_t n) = NULL;
+static void (*ref_difftest_raise_intr)(uint64_t NO) = NULL;
+static void (*ref_difftest_init)(int) = NULL;
+
+static int difftest_enabled = 0;
+
+extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc);
+extern "C" size_t rom_image_size(void);
+
+static void npc_memcpy_from_pmem(uint32_t addr, void *buf, size_t n) {
+  uint8_t *dst = (uint8_t *)buf;
+  for (size_t i = 0; i < n; i += 4) {
+    uint32_t val = pmem_read(addr + (uint32_t)i, 0);
+    size_t remain = n - i;
+    size_t copy = remain < 4 ? remain : 4;
+    memcpy(dst + i, &val, copy);
+  }
+}
+
+void difftest_init(const char *ref_so, size_t img_size) {
+  if (!ref_so || ref_so[0] == '\0') {
+    return;
+  }
+
+  void *handle = dlopen(ref_so, RTLD_LAZY);
+  if (!handle) {
+    fprintf(stderr, "difftest: failed to open %s: %s\n", ref_so, dlerror());
+    return;
+  }
+
+  ref_difftest_memcpy = (void (*)(uint32_t, void *, size_t, bool))dlsym(handle, "difftest_memcpy");
+  ref_difftest_regcpy = (void (*)(void *, bool))dlsym(handle, "difftest_regcpy");
+  ref_difftest_exec = (void (*)(uint64_t))dlsym(handle, "difftest_exec");
+  ref_difftest_raise_intr = (void (*)(uint64_t))dlsym(handle, "difftest_raise_intr");
+  ref_difftest_init = (void (*)(int))dlsym(handle, "difftest_init");
+
+  assert(ref_difftest_memcpy && ref_difftest_regcpy && ref_difftest_exec && ref_difftest_raise_intr && ref_difftest_init);
+
+  ref_difftest_init(0);
+
+  if (img_size == 0) {
+    img_size = rom_image_size();
+  }
+  if (img_size > 0) {
+    void *buf = malloc(img_size);
+    assert(buf);
+    npc_memcpy_from_pmem(0x80000000u, buf, img_size);
+    ref_difftest_memcpy(0x80000000u, buf, img_size, DIFFTEST_TO_REF);
+    free(buf);
+  }
+
+  difftest_enabled = 1;
+}
+
+int difftest_is_enabled(void) {
+  return difftest_enabled;
+}
+
+void difftest_step(uint32_t pc, uint32_t npc, const uint32_t *regs) {
+  if (!difftest_enabled) return;
+
+  npc_cpu_state_t dut = {0};
+  for (int i = 0; i < 32; i++) {
+    dut.gpr[i] = regs[i];
+  }
+  dut.pc = npc;
+
+  ref_difftest_exec(1);
+
+  npc_cpu_state_t ref = {0};
+  ref_difftest_regcpy(&ref, DIFFTEST_TO_DUT);
+
+  if (ref.pc != dut.pc) {
+    fprintf(stderr, "difftest: pc mismatch @0x%08x ref=0x%08x dut=0x%08x\n", pc, ref.pc, dut.pc);
+    exit(1);
+  }
+  for (int i = 0; i < 32; i++) {
+    if (ref.gpr[i] != dut.gpr[i]) {
+      fprintf(stderr, "difftest: gpr[%d] mismatch @0x%08x ref=0x%08x dut=0x%08x\n",
+              i, pc, ref.gpr[i], dut.gpr[i]);
+      exit(1);
+    }
+  }
+}

@@ -110,3 +110,7 @@ extern "C" uint32_t rom_read(uint32_t pc) {
 #endif
     return 0x00100073;
 }
+
+extern "C" size_t rom_image_size(void) {
+    return rom_mem.size() * 4u;
+}
