@@ -42,6 +42,6 @@ run: insert-arg
 	  echo "NPC executable not found. Build npc or set NPC_EXE path in Makefile."; exit 1; \
 	fi; \
 	echo "Running $(IMAGE).hex on $$NPC_EXE"; \
-	$$NPC_EXE $(IMAGE).hex
+	$$NPC_EXE $(IMAGE).hex $(NPC_ARGS)
 
 .PHONY: insert-arg

@@ -3,6 +3,11 @@
 #include <vector>
 #include <iostream>
 #include <string>
+#include "monitor/iringbuf.h"
+#ifdef ITRACE
+#include "monitor/trace.h"
+#include "utils/disasm.h"
+#endif
 
 
 static std::vector<uint32_t> rom_mem;
@@ -81,6 +86,27 @@ void init_rom(const char* filename) {
 extern "C" uint32_t rom_read(uint32_t pc) {
     if(pc < ROM_BASE) return 0x00100073; 
     uint32_t addr = (pc - ROM_BASE) >> 2;
-    if(addr < rom_mem.size()) return rom_mem[addr];
-    return 0x00100073; 
+    if(addr < rom_mem.size()) {
+        uint32_t inst = rom_mem[addr];
+        iringbuf_push(pc, inst);
+#ifdef ITRACE
+        {
+            unsigned char code[4];
+            code[0] = inst & 0xff;
+            code[1] = (inst >> 8) & 0xff;
+            code[2] = (inst >> 16) & 0xff;
+            code[3] = (inst >> 24) & 0xff;
+            char asmstr[128];
+            disassemble(asmstr, sizeof(asmstr), pc, code, 4);
+            itrace_log("pc=0x%08x inst=0x%08x asm=%s\n", pc, inst, asmstr);
+        }
+#endif
+        return inst;
+    }
+    /* If PC outside ROM, still record access in iringbuf and return ebreak */
+    iringbuf_push(pc, 0);
+#ifdef ITRACE
+    itrace_log("pc=0x%08x inst=<invalid>\n", pc);
+#endif
+    return 0x00100073;
 }
