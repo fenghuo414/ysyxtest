@@ -46,13 +46,14 @@ run-env: $(BINARY) $(DIFF_REF_SO)
 
 run: run-env
 	$(call git_commit, "run NEMU")
-	@if [ "$(BATCH)" = "0" ]; then \
-		echo "提示: BATCH=0 仅对 NEMU 生效，进入 sdb 请在 NEMU 目录执行: make sdb"; \
-	fi
 	@if [ "$(RUN_UNDER_GDB)" = "1" ]; then \
 		gdb -s $(BINARY) --args $(NEMU_EXEC); \
 	else \
-		$(NEMU_EXEC); \
+		if [ "$(BATCH)" = "0" ]; then \
+			$(BINARY) $(filter-out -b,$(ARGS)) $(IMG); \
+		else \
+			$(NEMU_EXEC); \
+		fi; \
 	fi
 
 gdb: run-env
