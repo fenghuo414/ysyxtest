@@ -46,6 +46,9 @@ run-env: $(BINARY) $(DIFF_REF_SO)
 
 run: run-env
 	$(call git_commit, "run NEMU")
+	@if [ "$(BATCH)" = "0" ]; then \
+		echo "提示: BATCH=0 仅对 NEMU 生效，进入 sdb 请在 NEMU 目录执行: make sdb"; \
+	fi
 	@if [ "$(RUN_UNDER_GDB)" = "1" ]; then \
 		gdb -s $(BINARY) --args $(NEMU_EXEC); \
 	else \
@@ -67,3 +70,7 @@ clean-tools: $(clean-tools)
 clean-all: clean distclean clean-tools
 
 .PHONY: run gdb run-env clean-tools clean-all $(clean-tools) sdb help
+
+help:
+	@echo "用法示例: make ARCH=$$ISA-nemu ALL=crc32 run"
+	@echo "批处理模式: BATCH=1 (默认)；交互模式: BATCH=0；进入 sdb: make sdb"
