@@ -27,19 +27,42 @@ $(BINARY):: compile_git
 override ARGS ?= --log=$(BUILD_DIR)/nemu-log.txt
 override ARGS += $(ARGS_DIFF)
 
+# By default, NEMU runs in batch mode (-b) when using `make run`.
+# Set BATCH=0 to enter the interactive monitor, e.g. `make BATCH=0 run`.
+BATCH ?= 1
+ifeq ($(BATCH),1)
+override ARGS += -b
+endif
+
 # Command to execute NEMU
 IMG ?=
 NEMU_EXEC := $(BINARY) $(ARGS) $(IMG)
+
+override CFLAGS += -I$(NEMU_HOME)/include
+
+RUN_UNDER_GDB ?= 0
 
 run-env: $(BINARY) $(DIFF_REF_SO)
 
 run: run-env
 	$(call git_commit, "run NEMU")
-	$(NEMU_EXEC)
+	@if [ "$(RUN_UNDER_GDB)" = "1" ]; then \
+		gdb -s $(BINARY) --args $(NEMU_EXEC); \
+	else \
+		if [ "$(BATCH)" = "0" ]; then \
+			$(BINARY) $(filter-out -b,$(ARGS)) $(IMG); \
+		else \
+			$(NEMU_EXEC); \
+		fi; \
+	fi
 
 gdb: run-env
 	$(call git_commit, "gdb NEMU")
 	gdb -s $(BINARY) --args $(NEMU_EXEC)
+
+sdb: run-env
+	$(call git_commit, "sdb NEMU")
+	$(BINARY) $(filter-out -b,$(ARGS)) $(IMG)
 
 clean-tools = $(dir $(shell find ./tools -maxdepth 2 -mindepth 2 -name "Makefile"))
 $(clean-tools):
@@ -47,4 +70,4 @@ $(clean-tools):
 clean-tools: $(clean-tools)
 clean-all: clean distclean clean-tools
 
-.PHONY: run gdb run-env clean-tools clean-all $(clean-tools)
+.PHONY: run gdb sdb run-env clean-tools clean-all $(clean-tools)
