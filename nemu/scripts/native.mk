@@ -38,6 +38,8 @@ endif
 IMG ?=
 NEMU_EXEC := $(BINARY) $(ARGS) $(IMG)
 
+override CFLAGS += -I$(NEMU_HOME)/include
+
 run-env: $(BINARY) $(DIFF_REF_SO)
 
 run: run-env
