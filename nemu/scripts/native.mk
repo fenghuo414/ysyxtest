@@ -31,7 +31,7 @@ override ARGS += $(ARGS_DIFF)
 # Set BATCH=0 to enter the interactive monitor, e.g. `make BATCH=0 run`.
 BATCH ?= 1
 ifeq ($(BATCH),1)
-#override ARGS += -b
+override ARGS += -b
 endif
 
 # Command to execute NEMU
