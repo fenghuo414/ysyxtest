@@ -16,7 +16,7 @@ static size_t irb_head = 0;
 static size_t irb_count = 0;
 
 void iringbuf_init(size_t capacity) {
-  if (capacity == 0) capacity = 128;
+  if (capacity == 0) capacity = 32;
   if (irb) return; 
   irb = (irb_entry_t*)malloc(sizeof(irb_entry_t) * capacity);
   if (!irb) return;
@@ -27,7 +27,7 @@ void iringbuf_init(size_t capacity) {
 }
 
 void iringbuf_push(uint32_t pc, uint32_t inst) {
-  if (!irb) iringbuf_init(128);
+  if (!irb) iringbuf_init(32);
   if (!irb) return;
   irb_entry_t *e = &irb[irb_head];
   e->pc = pc;
