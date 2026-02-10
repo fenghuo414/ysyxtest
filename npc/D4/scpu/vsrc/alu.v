@@ -1,13 +1,14 @@
 module alu(
     input clk,
     input [31:0] regs_out[0:31] ,
-    input  [3:0]  optype,
+    input  [5:0]  optype,
     input  [4:0]  rd,
     input  [31:0]  imm,
     input  [31:0]  rd1,
     input  [31:0]  rd2,
     input  [31:0]  pc,
     input      [31:0]  rdata,
+    input     [4:0]  shamt,
     output reg [31:0]  data,
     output reg we,
     output reg wen,
@@ -33,63 +34,135 @@ always @(*) begin
     valid =0;
     branch_taken = 0;
     case (optype)
-        4'b0000: begin // addi
-            data = rd1 + imm;
+        6'b000000: begin // addi
+            data = rd1 +imm;
             we = 1'b1;
             return1=0;
         end
-        4'b0001: begin // jalr
+        6'b000001: begin // jalr
             data = pc + 4;
             we = 1'b1;
             return1 = (rd1 + imm) & ~32'h1;
         end
-        4'b0010: begin // add
+        6'b000010: begin // add
             data = rd1+rd2;
             we = 1'b1;  
         end
-        4'b0011: begin // liu
+        6'b000011: begin // liu
             data = imm ;
             we = 1'b1;  
         end
-       4'b0100: begin // sw
+       6'b000100: begin // sw
             wdata = rd2;
             wen = 1'b1;  
             addr =rd1+imm;
             wmask =4'b1111;
             valid =1;
         end
-        4'b0101: begin // lw
+        6'b000101: begin // lw
             data = rdata;
             addr =rd1+imm;
             rmask =4'b1111;
              we = 1'b1;
              valid =1;
         end
-        4'b0110: begin // lbu
+        6'b000110: begin // lbu
             data = {24'b0, rdata[7:0]};;
             addr =rd1+imm;
             rmask =4'b0001;
              we = 1'b1;
              valid =1;
         end
-        4'b0111: begin // sb
+        6'b000111: begin // sb
             wdata = rd2;
             wen = 1'b1;  
             addr =rd1+imm;
             wmask =4'b0001;
             valid =1;
         end
-        4'b1000: begin // ebreak
+        6'b001000: begin // ebreak
            npc_trap(0,pc);
         end
-        4'b1001: begin // beq
+        6'b001001: begin // beq
             return1 = pc + imm;
             branch_taken = (rd1 == rd2);
         end
-        4'b1010: begin // bne
+        6'b001010: begin // bne
             return1 = pc + imm;
             branch_taken = (rd1 != rd2);
         end
+        6'b001011: begin // auipc
+            data = imm + pc;
+            we = 1'b1;  
+        end
+        6'b001100: begin // jal
+            data = pc+4;
+            we = 1'b1;  
+            return1 = imm+pc;
+        end
+        6'b001101: begin // sub
+            data = rd1 - rd2;
+            we = 1'b1;  
+        end
+        6'b001110: begin // sltiu
+            data = (rd1 < imm) ? 32'd1 : 32'd0;
+            we = 1'b1;  
+        end
+        6'b001111: begin // xor
+            data = rd1 ^ rd2;
+            we = 1'b1;  
+        end
+        6'b010000: begin // stlu
+            data = rd1 < rd2 ? 32'd1 : 32'd0;
+            we = 1'b1;  
+        end
+        6'b010001: begin // or
+            data = rd1 | rd2;
+            we = 1'b1;  
+        end
+        6'b010010: begin // slti
+            data = ($signed(rd1) < $signed(imm)) ? 32'd1 : 32'd0;
+
+            we = 1'b1;  
+        end
+        6'b010011: begin // srai
+            data = $signed(rd1) >>> shamt;
+            we = 1'b1;  
+        end
+        6'b010100: begin // sh
+            wdata = rd2;
+            wen = 1'b1;  
+            addr =rd1+imm;
+            wmask =4'b0011;
+            valid =1;
+         end
+        6'b010101: begin // and
+            data = rd1 & rd2;
+            we = 1'b1;  
+        end
+        6'b010110: begin // xori
+            data = rd1 ^ imm;
+            we = 1'b1;  
+        end
+        6'b010111: begin // andi
+            data = rd1 & imm;
+            we = 1'b1;  
+        end
+        6'b011000: begin // sll
+            data = rd1 << rd2[4:0];
+            we = 1'b1;  
+        end
+        6'b011001: begin // bge
+            return1 = pc + imm;
+            branch_taken = ($signed(rd1) >= $signed(rd2));
+        end
+
+
+
+
+
+
+
 
         default: begin
             data = 32'b0;

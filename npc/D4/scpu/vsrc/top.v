@@ -18,7 +18,7 @@ module top(
     output [31:0] rdata,
     output [31:0] addr,
     output [3:0] wmask,
-    output [3:0] optype,
+    output [5:0] optype,
     output [31:0] inst,
     output reg halt_flag
 );
@@ -35,7 +35,7 @@ assign pc = pc_wire;
 wire  valid;
 wire [31:0] pc_wire;
 
-
+wire [4:0] shamt;
 wire [4:0] rs1;
 wire [4:0] rs2;
 wire [3:0] rmask;
@@ -65,7 +65,8 @@ decoder decode0(
     .rs1(rs1),
     .rs2(rs2 ),
     .imm(imm),
-    .rd(rd)
+    .rd(rd),
+    .shamt(shamt)
  );
 regfile regfile0(
     .clk  	(clk   ),
@@ -83,7 +84,7 @@ regfile regfile0(
 
 
 alu alu0(
-   
+    .shamt(shamt),
     .regs_out(regs_out),
     .clk(clk),
     .optype  (optype  ),

@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
 
     const char *ref_so = getenv("REF_SO");
-    bool difftest_on = false;
+    bool difftest_on = (ref_so != nullptr);
 
     if(argc < 2) {
         std::cerr << "Usage: " << argv[0] << " program.hex\n";

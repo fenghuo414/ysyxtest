@@ -13,7 +13,7 @@ CSRC = $(shell find csrc -name "*.cpp")
 CSRC_C = $(shell find csrc -name "*.c")
 TSRC = $(shell find tool -name "*.c")
 
-HEX ?= build/mem.hex  # 默认值，可以被外部覆盖
+HEX ?= build/mem.hex  
 
 all: sim
 
@@ -40,7 +40,7 @@ clean:
 run: sim
 	@true
 
-# NVBoard Makefile 引用
+
 include ../../../Makefile
 
 ifeq ($(ITRACE),1)

@@ -1,4 +1,5 @@
 #include "difftest.h"
+#include "monitor/iringbuf.h"
 #include <assert.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -14,6 +15,18 @@ static void (*ref_difftest_raise_intr)(uint64_t NO) = NULL;
 static void (*ref_difftest_init)(int) = NULL;
 
 static int difftest_enabled = 0;
+
+static void dump_regs(const uint32_t *regs) {
+  static const char *names[32] = {
+      "0",  "ra", "sp", "gp", "tp", "t0", "t1", "t2",
+      "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
+      "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
+      "s8", "s9", "s10","s11","t3", "t4", "t5", "t6"
+  };
+  for (int i = 0; i < 32; i++) {
+    fprintf(stderr, "%-3s = 0x%08x\n", names[i], regs[i]);
+  }
+}
 
 extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc);
 extern "C" size_t rom_image_size(void);
@@ -83,12 +96,18 @@ void difftest_step(uint32_t pc, uint32_t npc, const uint32_t *regs) {
 
   if (ref.pc != dut.pc) {
     fprintf(stderr, "difftest: pc mismatch @0x%08x ref=0x%08x dut=0x%08x\n", pc, ref.pc, dut.pc);
+    dump_regs(dut.gpr);
+    fprintf(stderr, "iringbuf:\n");
+    iringbuf_print(stderr, pc);
     exit(1);
   }
   for (int i = 0; i < 32; i++) {
     if (ref.gpr[i] != dut.gpr[i]) {
       fprintf(stderr, "difftest: gpr[%d] mismatch @0x%08x ref=0x%08x dut=0x%08x\n",
               i, pc, ref.gpr[i], dut.gpr[i]);
+      dump_regs(dut.gpr);
+      fprintf(stderr, "iringbuf:\n");
+      iringbuf_print(stderr, pc);
       exit(1);
     }
   }
