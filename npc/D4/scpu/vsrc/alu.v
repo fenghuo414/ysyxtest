@@ -130,12 +130,19 @@ always @(*) begin
             we = 1'b1;  
         end
         6'b010100: begin // sh
-            wdata = rd2;
-            wen = 1'b1;  
-            addr =rd1+imm;
-            wmask =4'b0011;
-            valid =1;
-         end
+            addr = rd1 + imm;
+            valid = 1;
+            wen = 1'b1;
+
+        if (addr[1] == 1'b0) begin
+           wmask = 4'b0011;
+           wdata = {16'b0, rd2[15:0]};
+          end else begin
+           wmask = 4'b1100;
+           wdata = {rd2[15:0], 16'b0};
+        end
+        end
+
         6'b010101: begin // and
             data = rd1 & rd2;
             we = 1'b1;  
@@ -160,6 +167,75 @@ always @(*) begin
             data = rd1 >> shamt;
             we = 1'b1; 
         end
+         6'b011011: begin // slli
+            data = rd1 << shamt;
+            we = 1'b1; 
+        end
+        6'b011100: begin // ori
+            data = rd1 | imm;
+            we = 1'b1; 
+        end
+        6'b011101: begin // blt
+            return1 = pc + imm;
+            branch_taken = ($signed(rd1) < $signed(rd2));
+        end
+        6'b011110: begin // bgeu
+            return1 = pc + imm;
+            branch_taken = (rd1 >= rd2);
+        end
+        6'b011111: begin // div
+          we = 1'b1;
+            if (rd2 == 0)
+               data = 32'hFFFFFFFF;
+            else if (rd1 == 32'h80000000 && rd2 == 32'hFFFFFFFF)
+                data = 32'h80000000;
+            else
+               data = $signed(rd1) / $signed(rd2);
+        end
+        6'b100000: begin // rem
+          we = 1'b1;
+            if (rd2 == 0)
+               data = rd1;
+            else if (rd1 == 32'h80000000 && rd2 == 32'hFFFFFFFF)
+                data = 0;
+            else
+               data = $signed(rd1) % $signed(rd2);
+        end
+        6'b100001: begin // slt
+            data = ($signed(rd1) < $signed(rd2)) ? 32'd1 : 32'd0;
+            we = 1'b1;  
+        end
+        6'b100010: begin // lh
+            addr = rd1 + imm;
+            valid = 1;
+            we = 1'b1;
+            if (addr[1] == 1'b0) begin
+                rmask = 4'b0011;
+                 data  = {{16{rdata[15]}}, rdata[15:0]};
+             end else begin
+                  rmask = 4'b1100;
+                 data  = {{16{rdata[31]}}, rdata[31:16]};
+               end
+        end
+        6'b100011: begin // lhu
+            addr = rd1 + imm;
+                valid = 1;
+                we = 1'b1;
+                if (addr[1] == 1'b0) begin
+                    rmask = 4'b0011;
+                    data  = {16'b0, rdata[15:0]};
+                end else begin
+                    rmask = 4'b1100;
+                    data  = {16'b0, rdata[31:16]};
+                end
+        end
+        6'b100100: begin // bltu
+            return1 = pc + imm;
+            branch_taken = (rd1 < rd2);
+        end
+
+
+
 
 
 

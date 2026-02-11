@@ -30,6 +30,12 @@ always @(*) begin
                     rs1 = inst[19:15];
                     imm = {{20{inst[31]}}, inst[31:20]};
                 end
+                3'b0110: begin //ori
+                    optype = 6'b011100;
+                    rd = inst[11:7];
+                    rs1 = inst[19:15];
+                    imm = {{20{inst[31]}}, inst[31:20]};
+                end
                 3'b011: begin //sltiu
                     optype = 6'b001110;
                     rd = inst[11:7];
@@ -70,6 +76,17 @@ always @(*) begin
                                     rs1 = inst[19:15];
                                     imm = {{20{inst[31]}}, inst[31:20]};
                 end
+                3'b001: begin 
+                        case(funct7)
+                            7'b0000000:begin//slli
+                                    optype = 6'b011011;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    shamt = inst[24:20];
+                            end
+                        endcase
+                end
+
             endcase
         end
         7'b1100111: begin //jalr
@@ -108,6 +125,12 @@ always @(*) begin
                                     rs1 = inst[19:15];
                                     rs2 = inst[24:20];
                             end
+                            7'b0000001:begin//xor
+                                    optype = 6'b011111;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    rs2 = inst[24:20];
+                            end
                         endcase            
                  end
                  3'b011: begin 
@@ -128,6 +151,12 @@ always @(*) begin
                                     rs1 = inst[19:15];
                                     rs2 = inst[24:20];
                             end
+                            7'b0000001:begin//rem
+                                    optype = 6'b100000;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    rs2 = inst[24:20];
+                            end
                         endcase            
                  end
                  3'b111: begin 
@@ -144,6 +173,16 @@ always @(*) begin
                         case(funct7)
                             7'b0000000:begin//sll
                                     optype = 6'b011000;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    rs2 = inst[24:20];
+                            end
+                        endcase            
+                 end
+                 3'b010: begin 
+                        case(funct7)
+                            7'b0000000:begin//stl
+                                    optype = 6'b100001;
                                     rd = inst[11:7];
                                     rs1 = inst[19:15];
                                     rs2 = inst[24:20];
@@ -192,7 +231,19 @@ always @(*) begin
                     rs1 = inst[19:15];
                     rd = inst[11:7];
                     imm = {{20{inst[31]}}, inst[31:20]};
-                    end           
+                    end 
+                3'b001: begin//lh
+                    optype = 6'b100010;
+                    rs1 = inst[19:15];
+                    rd = inst[11:7];
+                    imm = {{20{inst[31]}}, inst[31:20]};
+                    end  
+                3'b101: begin//lhu
+                    optype = 6'b100011;
+                    rs1 = inst[19:15];
+                    rd = inst[11:7];
+                    imm = {{20{inst[31]}}, inst[31:20]};
+                    end          
             endcase
         end
         7'b1100011: begin // branch
@@ -211,6 +262,24 @@ always @(*) begin
                 end
                 3'b101: begin // bge
                     optype = 6'b011001;
+                    rs1 = inst[19:15];
+                    rs2 = inst[24:20];
+                    imm = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1'b0};
+                end
+                3'b100: begin // blt
+                    optype = 6'b011101;
+                    rs1 = inst[19:15];
+                    rs2 = inst[24:20];
+                    imm = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1'b0};
+                end
+                3'b111: begin // bgeu
+                    optype = 6'b011110;
+                    rs1 = inst[19:15];
+                    rs2 = inst[24:20];
+                    imm = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1'b0};
+                end
+                3'b110: begin // bltu
+                    optype = 6'b100100;
                     rs1 = inst[19:15];
                     rs2 = inst[24:20];
                     imm = {{19{inst[31]}}, inst[31], inst[7], inst[30:25], inst[11:8], 1'b0};
