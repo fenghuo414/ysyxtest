@@ -8,8 +8,12 @@
 extern "C" {
 #endif
 
+#ifndef NPC_GPR_NUM
+#define NPC_GPR_NUM 16
+#endif
+
 typedef struct {
-  uint32_t gpr[32];
+  uint32_t gpr[NPC_GPR_NUM];
   uint32_t pc;
 } npc_cpu_state_t;
 
