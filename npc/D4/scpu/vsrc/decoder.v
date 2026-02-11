@@ -56,6 +56,12 @@ always @(*) begin
                                     rs1 = inst[19:15];
                                     shamt = inst[24:20];
                             end
+                            7'b0000000:begin//srli
+                                    optype = 6'b011010;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    shamt = inst[24:20];
+                            end
                         endcase
                 end
                 3'b100: begin //xori

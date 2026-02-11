@@ -156,6 +156,10 @@ always @(*) begin
             return1 = pc + imm;
             branch_taken = ($signed(rd1) >= $signed(rd2));
         end
+        6'b011010: begin // srli
+            data = rd1 >> shamt;
+            we = 1'b1; 
+        end
 
 
 
