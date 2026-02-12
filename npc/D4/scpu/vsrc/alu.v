@@ -133,14 +133,8 @@ always @(*) begin
             addr = rd1 + imm;
             valid = 1;
             wen = 1'b1;
-
-        if (addr[1] == 1'b0) begin
-           wmask = 4'b0011;
-           wdata = {16'b0, rd2[15:0]};
-          end else begin
-           wmask = 4'b1100;
-           wdata = {rd2[15:0], 16'b0};
-        end
+            wmask = 4'b0011;
+            wdata = {16'b0, rd2[15:0]};
         end
 
         6'b010101: begin // and
@@ -209,29 +203,23 @@ always @(*) begin
             addr = rd1 + imm;
             valid = 1;
             we = 1'b1;
-            if (addr[1] == 1'b0) begin
-                rmask = 4'b0011;
-                 data  = {{16{rdata[15]}}, rdata[15:0]};
-             end else begin
-                  rmask = 4'b1100;
-                 data  = {{16{rdata[31]}}, rdata[31:16]};
-               end
+            rmask = 4'b0011;
+            data  = {{16{rdata[15]}}, rdata[15:0]};
         end
         6'b100011: begin // lhu
             addr = rd1 + imm;
                 valid = 1;
                 we = 1'b1;
-                if (addr[1] == 1'b0) begin
-                    rmask = 4'b0011;
-                    data  = {16'b0, rdata[15:0]};
-                end else begin
-                    rmask = 4'b1100;
-                    data  = {16'b0, rdata[31:16]};
-                end
+                rmask = 4'b0011;
+                data  = {16'b0, rdata[15:0]};
         end
         6'b100100: begin // bltu
             return1 = pc + imm;
             branch_taken = (rd1 < rd2);
+        end
+        6'b100101: begin // sra
+            data = $signed(rd1) >>> shamt;
+            we = 1'b1;  
         end
 
 

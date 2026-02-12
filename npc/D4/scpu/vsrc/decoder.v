@@ -189,6 +189,16 @@ always @(*) begin
                             end
                         endcase            
                  end
+                 3'b101: begin 
+                        case(funct7)
+                            7'b0100000:begin//sra
+                                    optype = 6'b100101;
+                                    rd = inst[11:7];
+                                    rs1 = inst[19:15];
+                                    shamt = inst[24:20];
+                            end
+                        endcase            
+                 end
             endcase
         end
         7'b0110111: begin //lui
