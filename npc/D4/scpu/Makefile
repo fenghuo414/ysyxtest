@@ -55,7 +55,7 @@ $(info MTRACE enabled: enable memory trace logging)
 endif
 
 ifeq ($(DIFFTEST),1)
-#CXXFLAGS += -DDIFFTEST
+CXXFLAGS += -DDIFFTEST
 LDFLAGS += -ldl
 $(info DIFFTEST enabled: dynamic ref linkage)
 endif

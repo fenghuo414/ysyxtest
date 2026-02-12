@@ -195,7 +195,7 @@ always @(*) begin
                                     optype = 6'b100101;
                                     rd = inst[11:7];
                                     rs1 = inst[19:15];
-                                    shamt = inst[24:20];
+                                    rd2 = inst[24:20];
                             end
                         endcase            
                  end

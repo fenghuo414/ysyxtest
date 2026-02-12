@@ -218,7 +218,7 @@ always @(*) begin
             branch_taken = (rd1 < rd2);
         end
         6'b100101: begin // sra
-            data = $signed(rd1) >>> shamt;
+            data = $signed(rd1) >>> rd2[4:0];
             we = 1'b1;  
         end
 
