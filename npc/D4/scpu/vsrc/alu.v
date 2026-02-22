@@ -221,6 +221,10 @@ always @(*) begin
             data = $signed(rd1) >>> rd2[4:0];
             we = 1'b1;  
         end
+        6'b100110: begin // srl
+            data = rd1 >> rd2[4:0];
+            we = 1'b1;  
+        end
 
 
 

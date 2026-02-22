@@ -14,6 +14,7 @@
 ***************************************************************************************/
 
 #include "local-include/reg.h"
+#include <isa.h>
 #include <cpu/cpu.h>
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
@@ -143,8 +144,113 @@ static int decode_exec(Decode *s) {
   INSTPAT("0100000 ????? ????? 101 ????? 01100 11", sra, R,R(rd) = (int32_t)src1 >> (src2 & 0x1f););
   INSTPAT("0000000 ????? ????? 101 ????? 01100 11", srl, R,R(rd) = (uint32_t)src1 >> (src2 & 0x1f););
   INSTPAT("??????? ????? ????? 110 ????? 11000 11", bltu, B, if ((uint32_t)src1 < (uint32_t)src2) s->dnpc = s->pc + imm;);
-  
+  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
+  /* generic SYSTEM/CSR handler (opcode 0x73) */
+  {
+    uint32_t inst = s->isa.inst;
+    uint32_t opcode = BITS(inst, 6, 0);
+    if (opcode == 0x73) {
+      int funct3 = BITS(inst, 14, 12);
+      int csr = BITS(inst, 31, 20);
+      int rd = BITS(inst, 11, 7);
+      int rs1 = BITS(inst, 19, 15);
+      uint32_t zimm = rs1;
+
+      word_t old = 0, val = 0;
+      /* read CSR */
+      switch (csr) {
+        case 0x300: old = cpu.csr_mstatus; break; /* mstatus */
+        case 0x341: old = cpu.csr_mepc;     break; /* mepc */
+        case 0x342: old = cpu.csr_mcause;   break; /* mcause */
+        case 0x305: old = cpu.csr_mtvec;    break; /* mtvec */
+        default: old = 0; break;
+      }
+
+      switch (funct3) {
+        case 0x1: /* CSRRW */
+          val = R(rs1);
+          switch (csr) {
+            case 0x300: cpu.csr_mstatus = val; break;
+            case 0x341: cpu.csr_mepc = val; break;
+            case 0x342: cpu.csr_mcause = val; break;
+            case 0x305: cpu.csr_mtvec = val; break;
+            default: break;
+          }
+          R(rd) = old;
+          return 0;
+        case 0x2: /* CSRRS */
+          if (rs1 != 0) {
+            switch (csr) {
+              case 0x300: cpu.csr_mstatus = old | R(rs1); break;
+              case 0x341: cpu.csr_mepc = old | R(rs1); break;
+              case 0x342: cpu.csr_mcause = old | R(rs1); break;
+              case 0x305: cpu.csr_mtvec = old | R(rs1); break;
+              default: break;
+            }
+          }
+          R(rd) = old;
+          return 0;
+        case 0x3: /* CSRRC */
+          if (rs1 != 0) {
+            switch (csr) {
+              case 0x300: cpu.csr_mstatus = old & ~R(rs1); break;
+              case 0x341: cpu.csr_mepc = old & ~R(rs1); break;
+              case 0x342: cpu.csr_mcause = old & ~R(rs1); break;
+              case 0x305: cpu.csr_mtvec = old & ~R(rs1); break;
+              default: break;
+            }
+          }
+          R(rd) = old;
+          return 0;
+        case 0x5: /* CSRRWI */
+          switch (csr) {
+            case 0x300: cpu.csr_mstatus = zimm; break;
+            case 0x341: cpu.csr_mepc = zimm; break;
+            case 0x342: cpu.csr_mcause = zimm; break;
+            case 0x305: cpu.csr_mtvec = zimm; break;
+            default: break;
+          }
+          R(rd) = old;
+          return 0;
+        case 0x6: /* CSRRSI */
+          if (zimm != 0) {
+            switch (csr) {
+              case 0x300: cpu.csr_mstatus = old | zimm; break;
+              case 0x341: cpu.csr_mepc = old | zimm; break;
+              case 0x342: cpu.csr_mcause = old | zimm; break;
+              case 0x305: cpu.csr_mtvec = old | zimm; break;
+              default: break;
+            }
+          }
+          R(rd) = old;
+          return 0;
+        case 0x7: /* CSRRCI */
+          if (zimm != 0) {
+            switch (csr) {
+              case 0x300: cpu.csr_mstatus = old & ~zimm; break;
+              case 0x341: cpu.csr_mepc = old & ~zimm; break;
+              case 0x342: cpu.csr_mcause = old & ~zimm; break;
+              case 0x305: cpu.csr_mtvec = old & ~zimm; break;
+              default: break;
+            }
+          }
+          R(rd) = old;
+          return 0;
+        case 0x0: {
+          /* SYSTEM instructions: check for mret (imm==0x302) */
+          uint32_t imm = BITS(inst, 31, 20);
+          if (imm == 0x302) { /* MRET */
+            s->dnpc = cpu.csr_mepc;
+            return 0;
+          }
+          /* other SYSTEM instructions fall through to INV */
+        }
+        default:
+          break;
+      }
+    }
+  }
   INSTPAT("??????? ????? ????? ??? ????? ???????", inv    , N, INV(s->pc));
   INSTPAT_END();
 
