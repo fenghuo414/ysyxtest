@@ -33,6 +33,8 @@ static void restart() {
 
   /* The zero register is always 0. */
   cpu.gpr[0] = 0;
+  /* Initialize minimal CSRs to reasonable defaults so trap handler matches reference */
+  cpu.csr_mstatus = 0x1800; /* default mstatus value observed in reference */
 }
 
 void init_isa() {
