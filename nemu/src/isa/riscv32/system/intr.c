@@ -16,9 +16,7 @@
 #include <isa.h>
 
 word_t isa_raise_intr(word_t NO, vaddr_t epc) {
-  /* Minimal implementation: write exception PC and cause into CSRs,
-   * then return the trap vector stored in mtvec.
-   */
+
   cpu.csr_mepc = epc;
   cpu.csr_mcause = NO;
   return cpu.csr_mtvec;
