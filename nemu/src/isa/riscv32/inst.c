@@ -147,7 +147,7 @@ static int decode_exec(Decode *s) {
 
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
-  /* generic SYSTEM/CSR handler (opcode 0x73) */ {
+  {
     uint32_t inst = s->isa.inst;
     uint32_t opcode = BITS(inst, 6, 0);
     if (opcode == 0x73) {
@@ -238,14 +238,13 @@ static int decode_exec(Decode *s) {
           R(rd) = old;
           goto finish;
         case 0x0: {
-          /* SYSTEM instructions: check for mret (imm==0x302) */
+          
           uint32_t imm = BITS(inst, 31, 20);
           if (imm == 0x302) { /* MRET */
             s->dnpc = cpu.csr_mepc;
             goto finish;
           }
           
-          /* other SYSTEM instructions fall through to INV */
         }
         default:
           break;

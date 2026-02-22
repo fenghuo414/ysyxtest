@@ -21,7 +21,7 @@
 typedef struct {
   word_t gpr[MUXDEF(CONFIG_RVE, 16, 32)];
   vaddr_t pc;
-  /* minimal CSRs for trap handling */
+  
   word_t csr_mstatus;
   word_t csr_mepc;
   word_t csr_mcause;

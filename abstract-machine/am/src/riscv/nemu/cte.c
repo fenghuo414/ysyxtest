@@ -1,15 +1,27 @@
 #include <am.h>
 #include <riscv/riscv.h>
 #include <klib.h>
+#include <stdio.h>
+#include <inttypes.h>
 
 static Context* (*user_handler)(Event, Context*) = NULL;
 
 Context* __am_irq_handle(Context *c) {
   if (user_handler) {
+    /* dump context for debugging: registers, cause, status, epc, pdir */
+    printf("== context dump ==\n");
+    printf("context ptr=%p\n", (void *)c);
+    for (int i = 0; i < NR_REGS; i++) {
+      printf(" x%02d = 0x%" PRIxPTR "\n", i, (uintptr_t)c->gpr[i]);
+    }
+    printf(" mcause=0x%" PRIxPTR " mstatus=0x%" PRIxPTR " mepc=0x%" PRIxPTR "\n",
+           (uintptr_t)c->mcause, (uintptr_t)c->mstatus, (uintptr_t)c->mepc);
+    printf(" pdir=%p\n", c->pdir);
+
     Event ev = {0};
     switch (c->mcause) {
-      case 0x8:  // ecall from U-mode
-      case 0xb:  // ecall from M-mode
+      case 0x8:  
+      case 0xb:  
         c->mepc += 4;
         if ((intptr_t)c->GPR1 == -1) ev.event = EVENT_YIELD;
         else ev.event = EVENT_SYSCALL;
