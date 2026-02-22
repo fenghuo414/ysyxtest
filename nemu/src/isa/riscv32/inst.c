@@ -144,11 +144,10 @@ static int decode_exec(Decode *s) {
   INSTPAT("0100000 ????? ????? 101 ????? 01100 11", sra, R,R(rd) = (int32_t)src1 >> (src2 & 0x1f););
   INSTPAT("0000000 ????? ????? 101 ????? 01100 11", srl, R,R(rd) = (uint32_t)src1 >> (src2 & 0x1f););
   INSTPAT("??????? ????? ????? 110 ????? 11000 11", bltu, B, if ((uint32_t)src1 < (uint32_t)src2) s->dnpc = s->pc + imm;);
-  /* ECALL should trigger trap handling (enter AM/syscall), not immediate simulator exit */
+
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
-  /* generic SYSTEM/CSR handler (opcode 0x73) */
-  {
+  /* generic SYSTEM/CSR handler (opcode 0x73) */ {
     uint32_t inst = s->isa.inst;
     uint32_t opcode = BITS(inst, 6, 0);
     if (opcode == 0x73) {
@@ -179,7 +178,7 @@ static int decode_exec(Decode *s) {
             default: break;
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x2: /* CSRRS */
           if (rs1 != 0) {
             switch (csr) {
@@ -191,7 +190,7 @@ static int decode_exec(Decode *s) {
             }
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x3: /* CSRRC */
           if (rs1 != 0) {
             switch (csr) {
@@ -203,7 +202,7 @@ static int decode_exec(Decode *s) {
             }
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x5: /* CSRRWI */
           switch (csr) {
             case 0x300: cpu.csr_mstatus = zimm; break;
@@ -213,7 +212,7 @@ static int decode_exec(Decode *s) {
             default: break;
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x6: /* CSRRSI */
           if (zimm != 0) {
             switch (csr) {
@@ -225,7 +224,7 @@ static int decode_exec(Decode *s) {
             }
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x7: /* CSRRCI */
           if (zimm != 0) {
             switch (csr) {
@@ -237,14 +236,15 @@ static int decode_exec(Decode *s) {
             }
           }
           R(rd) = old;
-          return 0;
+          goto finish;
         case 0x0: {
           /* SYSTEM instructions: check for mret (imm==0x302) */
           uint32_t imm = BITS(inst, 31, 20);
           if (imm == 0x302) { /* MRET */
             s->dnpc = cpu.csr_mepc;
-            return 0;
+            goto finish;
           }
+          
           /* other SYSTEM instructions fall through to INV */
         }
         default:
@@ -255,6 +255,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? ??? ????? ???????", inv    , N, INV(s->pc));
   INSTPAT_END();
 
+finish:
   R(0) = 0; // reset $zero to 0
 
   return 0;
