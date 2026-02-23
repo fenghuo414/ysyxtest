@@ -8,15 +8,14 @@ static Context* (*user_handler)(Event, Context*) = NULL;
 
 Context* __am_irq_handle(Context *c) {
   if (user_handler) {
-    /* dump context for debugging: registers, cause, status, epc, pdir */
-    printf("== context dump ==\n");
-    printf("context ptr=%p\n", (void *)c);
-    for (int i = 0; i < NR_REGS; i++) {
-      printf(" x%02d = 0x%" PRIxPTR "\n", i, (uintptr_t)c->gpr[i]);
-    }
-    printf(" mcause=0x%" PRIxPTR " mstatus=0x%" PRIxPTR " mepc=0x%" PRIxPTR "\n",
-           (uintptr_t)c->mcause, (uintptr_t)c->mstatus, (uintptr_t)c->mepc);
-    printf(" pdir=%p\n", c->pdir);
+ //   printf("== context dump ==\n");
+ //   printf("context ptr=%p\n", (void *)c);
+   // for (int i = 0; i < NR_REGS; i++) {
+    //  printf(" x%02d = 0x%" PRIxPTR "\n", i, (uintptr_t)c->gpr[i]);
+   // }
+   // printf(" mcause=0x%" PRIxPTR " mstatus=0x%" PRIxPTR " mepc=0x%" PRIxPTR "\n",
+   //        (uintptr_t)c->mcause, (uintptr_t)c->mstatus, (uintptr_t)c->mepc);
+  //  printf(" pdir=%p\n", c->pdir);
 
     Event ev = {0};
     switch (c->mcause) {

@@ -181,6 +181,16 @@ config DTRACE_COND
   string "Only trace device access when the condition is true"
   default "true"
 
+config ETRACE
+  depends on TRACE && TARGET_NATIVE_ELF
+  bool "Enable exception tracer"
+  default n
+
+config ETRACE_COND
+  depends on ETRACE
+  string "Only trace exceptions when the condition is true"
+  default "true"
+
 
 config DIFFTEST
   depends on TARGET_NATIVE_ELF
