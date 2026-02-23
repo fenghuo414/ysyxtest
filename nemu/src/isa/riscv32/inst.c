@@ -38,6 +38,21 @@ enum {
 #define immJ() do { *imm = SEXT((BITS(i,31,31) << 20) | (BITS(i,19,12) << 12) | (BITS(i,20,20) << 11) | (BITS(i,30,21) << 1), 21); } while(0)
 #define immB() do { *imm = SEXT( (BITS(i,31,31) << 12) | (BITS(i,7,7)   << 11) | (BITS(i,30,25)<< 5)  | (BITS(i,11,8) << 1), 13); } while(0)
 
+static inline word_t csr_read(uint32_t csr) {
+  if (csr == 0x300) return cpu.csr_mstatus;
+  if (csr == 0x341) return cpu.csr_mepc;
+  if (csr == 0x342) return cpu.csr_mcause;
+  if (csr == 0x305) return cpu.csr_mtvec;
+  return 0;
+}
+
+static inline void csr_write(uint32_t csr, word_t val) {
+  if (csr == 0x300) cpu.csr_mstatus = val;
+  else if (csr == 0x341) cpu.csr_mepc = val;
+  else if (csr == 0x342) cpu.csr_mcause = val;
+  else if (csr == 0x305) cpu.csr_mtvec = val;
+}
+
 static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_t *imm, int type) {
   uint32_t i = s->isa.inst;
   int rs1 = BITS(i, 19, 15);
@@ -145,117 +160,31 @@ static int decode_exec(Decode *s) {
   INSTPAT("0000000 ????? ????? 101 ????? 01100 11", srl, R,R(rd) = (uint32_t)src1 >> (src2 & 0x1f););
   INSTPAT("??????? ????? ????? 110 ????? 11000 11", bltu, B, if ((uint32_t)src1 < (uint32_t)src2) s->dnpc = s->pc + imm;);
 
+  INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw, N, {
+    uint32_t inst = s->isa.inst;
+    int csr = BITS(inst, 31, 20);
+    int rd = BITS(inst, 11, 7);
+    int rs1 = BITS(inst, 19, 15);
+    word_t old = csr_read(csr);
+    csr_write(csr, R(rs1));
+    R(rd) = old;
+  });
+  INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs, N, {
+    uint32_t inst = s->isa.inst;
+    int csr = BITS(inst, 31, 20);
+    int rd = BITS(inst, 11, 7);
+    int rs1 = BITS(inst, 19, 15);
+    word_t old = csr_read(csr);
+    if (rs1 != 0) csr_write(csr, old | R(rs1));
+    R(rd) = old;
+  });
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret, N, s->dnpc = cpu.csr_mepc;);
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
-  {
-    uint32_t inst = s->isa.inst;
-    uint32_t opcode = BITS(inst, 6, 0);
-    if (opcode == 0x73) {
-      int funct3 = BITS(inst, 14, 12);
-      int csr = BITS(inst, 31, 20);
-      int rd = BITS(inst, 11, 7);
-      int rs1 = BITS(inst, 19, 15);
-      uint32_t zimm = rs1;
-
-      word_t old = 0, val = 0;
-      /* read CSR */
-      switch (csr) {
-        case 0x300: old = cpu.csr_mstatus; break; /* mstatus */
-        case 0x341: old = cpu.csr_mepc;     break; /* mepc */
-        case 0x342: old = cpu.csr_mcause;   break; /* mcause */
-        case 0x305: old = cpu.csr_mtvec;    break; /* mtvec */
-        default: old = 0; break;
-      }
-
-      switch (funct3) {
-        case 0x1: /* CSRRW */
-          val = R(rs1);
-          switch (csr) {
-            case 0x300: cpu.csr_mstatus = val; break;
-            case 0x341: cpu.csr_mepc = val; break;
-            case 0x342: cpu.csr_mcause = val; break;
-            case 0x305: cpu.csr_mtvec = val; break;
-            default: break;
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x2: /* CSRRS */
-          if (rs1 != 0) {
-            switch (csr) {
-              case 0x300: cpu.csr_mstatus = old | R(rs1); break;
-              case 0x341: cpu.csr_mepc = old | R(rs1); break;
-              case 0x342: cpu.csr_mcause = old | R(rs1); break;
-              case 0x305: cpu.csr_mtvec = old | R(rs1); break;
-              default: break;
-            }
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x3: /* CSRRC */
-          if (rs1 != 0) {
-            switch (csr) {
-              case 0x300: cpu.csr_mstatus = old & ~R(rs1); break;
-              case 0x341: cpu.csr_mepc = old & ~R(rs1); break;
-              case 0x342: cpu.csr_mcause = old & ~R(rs1); break;
-              case 0x305: cpu.csr_mtvec = old & ~R(rs1); break;
-              default: break;
-            }
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x5: /* CSRRWI */
-          switch (csr) {
-            case 0x300: cpu.csr_mstatus = zimm; break;
-            case 0x341: cpu.csr_mepc = zimm; break;
-            case 0x342: cpu.csr_mcause = zimm; break;
-            case 0x305: cpu.csr_mtvec = zimm; break;
-            default: break;
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x6: /* CSRRSI */
-          if (zimm != 0) {
-            switch (csr) {
-              case 0x300: cpu.csr_mstatus = old | zimm; break;
-              case 0x341: cpu.csr_mepc = old | zimm; break;
-              case 0x342: cpu.csr_mcause = old | zimm; break;
-              case 0x305: cpu.csr_mtvec = old | zimm; break;
-              default: break;
-            }
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x7: /* CSRRCI */
-          if (zimm != 0) {
-            switch (csr) {
-              case 0x300: cpu.csr_mstatus = old & ~zimm; break;
-              case 0x341: cpu.csr_mepc = old & ~zimm; break;
-              case 0x342: cpu.csr_mcause = old & ~zimm; break;
-              case 0x305: cpu.csr_mtvec = old & ~zimm; break;
-              default: break;
-            }
-          }
-          R(rd) = old;
-          goto finish;
-        case 0x0: {
-          
-          uint32_t imm = BITS(inst, 31, 20);
-          if (imm == 0x302) { /* MRET */
-            s->dnpc = cpu.csr_mepc;
-            goto finish;
-          }
-          
-        }
-        default:
-          break;
-      }
-    }
-  }
   INSTPAT("??????? ????? ????? ??? ????? ???????", inv    , N, INV(s->pc));
   INSTPAT_END();
 
-finish:
-  R(0) = 0; // reset $zero to 0
+  R(0) = 0;
 
   return 0;
 }

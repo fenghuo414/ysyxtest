@@ -28,11 +28,11 @@ __am_asm_trap:
 
   MAP(REGS, PUSH)
 
-  csrrd $t0, CSR_ESTAT
+  
   csrrd $t1, CSR_PRMD
   csrrd $t2, CSR_ERA
 
-  st.w $t0, $sp, OFFSET_ESTAT
+  st.w $tcsrrd $t0, CSR_ESTAT0, $sp, OFFSET_ESTAT
   st.w $t1, $sp, OFFSET_PRMD
   st.w $t2, $sp, OFFSET_ERA
 
