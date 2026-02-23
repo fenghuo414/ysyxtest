@@ -25,9 +25,7 @@
 #define Mw vaddr_write
 
 enum {
-  TYPE_I, TYPE_U, TYPE_S,TYPE_J,TYPE_B,TYPE_R,
-
-  TYPE_N, // none
+  TYPE_I, TYPE_U, TYPE_S,TYPE_J,TYPE_B,TYPE_R,TYPE_N, 
 };
 
 #define src1R() do { *src1 = R(rs1); } while (0)
@@ -69,10 +67,8 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
     default: panic("unsupported type = %d", type);
   }
 }
-
 static int decode_exec(Decode *s) {
   s->dnpc = s->snpc;
-
 #define INSTPAT_INST(s) ((s)->isa.inst)
 #define INSTPAT_MATCH(s, name, type, ... /* execute body */ ) { \
   int rd = 0; \
@@ -80,7 +76,6 @@ static int decode_exec(Decode *s) {
   decode_operand(s, &rd, &src1, &src2, &imm, concat(TYPE_, type)); \
   __VA_ARGS__ ; \
 }
-
   INSTPAT_START();
   INSTPAT("??????? ????? ????? ??? ????? 00101 11", auipc  , U, R(rd) = s->pc + imm);
   INSTPAT("??????? ????? ????? 000 ????? 00000 11", lb     , I, R(rd) = SEXT(Mr(src1 + imm, 1), 8));
@@ -90,7 +85,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? ??? ????? 01101 11", lui     , U, R(rd) =imm);
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal, J,
     R(rd) = s->pc + 4; s->dnpc = s->pc + imm;
-    IFDEF(CONFIG_FTRACE, if (rd == 1 && FTRACE_COND) { ftrace_call(s->pc, s->dnpc); })
+  IFDEF(CONFIG_FTRACE, if (rd == 1 && FTRACE_COND) { ftrace_call(s->pc, s->dnpc); })
   );
   INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr, I,
     R(rd) = s->pc + 4; s->dnpc = (src1 + imm) & ~1;
@@ -103,7 +98,6 @@ static int decode_exec(Decode *s) {
       }
     })
   );
-
   INSTPAT("??????? ????? ????? 010 ????? 01000 11", sw, S, Mw(src1 + imm, 4, src2););
   INSTPAT("??????? ????? ????? 000 ????? 11000 11", beq   , B, if (src1 == src2) s->dnpc = s->pc + imm;);
   INSTPAT("??????? ????? ????? 010 ????? 00000 11", lw   , I, R(rd) = Mr(src1 + imm, 4););
@@ -159,36 +153,16 @@ static int decode_exec(Decode *s) {
   INSTPAT("0100000 ????? ????? 101 ????? 01100 11", sra, R,R(rd) = (int32_t)src1 >> (src2 & 0x1f););
   INSTPAT("0000000 ????? ????? 101 ????? 01100 11", srl, R,R(rd) = (uint32_t)src1 >> (src2 & 0x1f););
   INSTPAT("??????? ????? ????? 110 ????? 11000 11", bltu, B, if ((uint32_t)src1 < (uint32_t)src2) s->dnpc = s->pc + imm;);
-
-  INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw, N, {
-    uint32_t inst = s->isa.inst;
-    int csr = BITS(inst, 31, 20);
-   // int rd = BITS(inst, 11, 7);
-    int rs1 = BITS(inst, 19, 15);
-    word_t old = csr_read(csr);
-    csr_write(csr, R(rs1));
-    R(rd) = old;
-  });
-  INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs, N, {
-    uint32_t inst = s->isa.inst;
-    int csr = BITS(inst, 31, 20);
-   // int rd = BITS(inst, 11, 7);
-    int rs1 = BITS(inst, 19, 15);
-    word_t old = csr_read(csr);
-    if (rs1 != 0) csr_write(csr, old | R(rs1));
-    R(rd) = old;
-  });
+  INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw, I, {word_t old = csr_read(imm);csr_write(imm, src1);  R(rd) = old;});
+  INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs, I, {int rs1 = BITS(INSTPAT_INST(s), 19, 15);word_t old = csr_read(imm);if (rs1 != 0) csr_write(imm, old | src1); R(rd) = old;});
   INSTPAT("0011000 00010 00000 000 00000 11100 11", mret, N, s->dnpc = cpu.csr_mepc;);
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
   INSTPAT("??????? ????? ????? ??? ????? ???????", inv    , N, INV(s->pc));
   INSTPAT_END();
-
   R(0) = 0;
-
   return 0;
 }
-
 int isa_exec_once(Decode *s) {
   s->isa.inst = inst_fetch(&s->snpc, 4);
   return decode_exec(s);
