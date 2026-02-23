@@ -163,7 +163,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw, N, {
     uint32_t inst = s->isa.inst;
     int csr = BITS(inst, 31, 20);
-    int rd = BITS(inst, 11, 7);
+   // int rd = BITS(inst, 11, 7);
     int rs1 = BITS(inst, 19, 15);
     word_t old = csr_read(csr);
     csr_write(csr, R(rs1));
@@ -172,7 +172,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs, N, {
     uint32_t inst = s->isa.inst;
     int csr = BITS(inst, 31, 20);
-    int rd = BITS(inst, 11, 7);
+   // int rd = BITS(inst, 11, 7);
     int rs1 = BITS(inst, 19, 15);
     word_t old = csr_read(csr);
     if (rs1 != 0) csr_write(csr, old | R(rs1));
