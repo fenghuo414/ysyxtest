@@ -60,10 +60,8 @@ __am_asm_trap:
   mv a0, sp
   call __am_irq_handle
 
-      /* switch stack to the returned context pointer (a0) */
+  /* switch stack to the returned context pointer (a0) */
       mv sp, a0
-      /* allow platform to switch address space if needed */
-      call __am_switch
 
       LOAD t1, OFFSET_STATUS(sp)
       LOAD t2, OFFSET_EPC(sp)
