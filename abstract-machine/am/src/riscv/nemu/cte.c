@@ -40,7 +40,6 @@ extern void __am_asm_trap(void);
 bool cte_init(Context*(*handler)(Event, Context*)) {
   
   asm volatile("csrw mtvec, %0" : : "r"(__am_asm_trap));
-
   
   user_handler = handler;
 
@@ -51,14 +50,12 @@ Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   Context *ctx = (Context *)((char *)kstack.end - sizeof(Context));
   memset(ctx, 0, sizeof(Context));
 
-  /* set stack pointer (x2) to the top of the kernel stack */
   ctx->gpr[2] = (uintptr_t)kstack.end;
 
-  /* pass argument in a0 (x10) */
   ctx->gpr[10] = (uintptr_t)arg;
 
-  /* start execution at entry (mepc) */
   ctx->mepc = (uintptr_t)entry;
+  ctx->mstatus = 0x1800;
 
   return ctx;
 }
