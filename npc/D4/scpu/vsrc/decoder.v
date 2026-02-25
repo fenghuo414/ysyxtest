@@ -312,6 +312,29 @@ always @(*) begin
                     rd = inst[11:7];
                     imm = {{11{inst[31]}}, inst[31], inst[19:12], inst[20], inst[30:21], 1'b0};
         end
+        7'b1110011: begin
+            case (funct3)
+                3'b001: begin // csrrw
+                    optype = 6'b101000;
+                    rd = inst[11:7];
+                    rs1 = inst[19:15];
+                    imm = {20'b0, inst[31:20]};
+                end
+                3'b010: begin // csrrs
+                    optype = 6'b100111;
+                    rd = inst[11:7];
+                    rs1 = inst[19:15];
+                    imm = {20'b0, inst[31:20]};
+                end
+                3'b000: begin
+                    if (inst[31:20] == 12'h000) begin // ecall
+                        optype = 6'b101001;
+                    end else if (inst[31:20] == 12'h302) begin // mret
+                        optype = 6'b101010;
+                    end
+                end
+            endcase
+        end
        
 
 

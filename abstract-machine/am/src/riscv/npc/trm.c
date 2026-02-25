@@ -1,4 +1,5 @@
 #include <am.h>
+#include <klib.h>
 #include <klib-macros.h>
 #include <stdint.h>
 
@@ -31,6 +32,12 @@ void halt(int code) {
 }
 
 void _trm_init() {
+    uint32_t mvendorid = 0;
+    uint32_t marchid = 0;
+    asm volatile ("csrr %0, mvendorid" : "=r"(mvendorid));
+    asm volatile ("csrr %0, marchid" : "=r"(marchid));
+    printf("mvendorid = 0x%08x, marchid = %u\n", mvendorid, marchid);
+
     int ret = main(mainargs);
     halt(ret);
 }

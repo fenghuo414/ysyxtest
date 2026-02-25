@@ -9,9 +9,16 @@ module alu(
     input  [31:0]  pc,
     input      [31:0]  rdata,
     input     [4:0]  shamt,
+    input reg [31:0] csr_mstatus,
+    input reg [31:0] csr_mepc,
+    input reg [31:0] csr_mcause,
+    input reg [31:0] csr_mtvec,
+    input reg [31:0] csr_mcycle,
+    input reg [31:0] csr_mcycleh,
     output reg [31:0]  data,
     output reg we,
     output reg wen,
+    output reg ec,
     output reg [31:0]return1,
     output reg [31:0]  wdata,
     output reg [31:0]  addr,
@@ -29,7 +36,7 @@ always @(*) begin
     wen=0;
     wmask = 0;
     wdata=0;
-    
+    ec = 0;
     rmask=0;
     valid =0;
     branch_taken = 0;
@@ -224,6 +231,80 @@ always @(*) begin
         6'b100110: begin // srl
             data = rd1 >> rd2[4:0];
             we = 1'b1;  
+        end
+        6'b100111: begin // csrrs
+           ec = 1'b1; 
+           we = 1'b1; 
+           case(imm)
+            12'hF11: begin // mvendorid
+                data = 32'h79737978;
+            end
+            12'hF12: begin // marchid
+                data = 32'd26010034;
+            end
+            12'h300: begin // mstatus
+                data = csr_mstatus;
+            end
+            12'h341: begin // mepc
+                data = csr_mepc;
+            end
+            12'h342: begin // mcause
+                data = csr_mcause;
+            end
+            12'h305: begin // mtvec
+                data = csr_mtvec;
+            end
+            12'hB00: begin // mcycle
+                data = csr_mcycle;
+            end
+            12'hB80: begin // mcycleh
+                data = csr_mcycleh;
+            end
+           endcase
+            
+        end
+
+        6'b101000: begin // csrrw
+           ec = 1'b1;
+           we = 1'b1;
+           case(imm)
+            12'hF11: begin // mvendorid
+                data = 32'h79737978;
+            end
+            12'hF12: begin // marchid
+                data = 32'd26010034;
+            end
+            12'h300: begin // mstatus
+                data = csr_mstatus;
+            end
+            12'h341: begin // mepc
+                data = csr_mepc;
+            end
+            12'h342: begin // mcause
+                data = csr_mcause;
+            end
+            12'h305: begin // mtvec
+                data = csr_mtvec;
+            end
+            12'hB00: begin // mcycle
+                data = csr_mcycle;
+            end
+            12'hB80: begin // mcycleh
+                data = csr_mcycleh;
+            end
+           endcase
+        end
+
+        6'b101001: begin // ecall: trap to mtvec
+            ec = 1'b1;
+            data = pc;
+            return1 = csr_mtvec;
+            branch_taken = 1'b1;
+        end
+
+        6'b101010: begin // mret
+            return1 = csr_mepc;
+            branch_taken = 1'b1;
         end
 
 
