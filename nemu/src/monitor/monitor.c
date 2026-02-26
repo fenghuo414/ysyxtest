@@ -107,40 +107,28 @@ static int parse_args(int argc, char *argv[]) {
 }
 
 void init_monitor(int argc, char *argv[]) {
-  /* Perform some global initialization. */
-   g_img_size = load_img();
-
-  /* Parse arguments. */
+  
   parse_args(argc, argv);
 
-  /* Set random seed. */
   init_rand();
 
-  /* Open the log file. */
   init_log(log_file);
 
-  /* Initialize memory. */
   init_mem();
 
-  /* Initialize devices. */
   IFDEF(CONFIG_DEVICE, init_device());
 
-  /* Perform ISA dependent initialization. */
   init_isa();
 
-  /* Load the image to memory. This will overwrite the built-in image. */
   long img_size = load_img();
 
-  /* Initialize differential testing. */
   init_difftest(diff_so_file, img_size, difftest_port);
 
-  /* Initialize the simple debugger. */
   init_sdb();
 
   IFDEF(CONFIG_ITRACE, init_disasm());
   IFDEF(CONFIG_FTRACE, init_ftrace(elf_file));
 
-  /* Display welcome message. */
   welcome();
 }
 #else // CONFIG_TARGET_AM

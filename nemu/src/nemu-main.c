@@ -15,7 +15,7 @@ word_t expr(char *e, bool *success);
 
 
 int main(int argc, char *argv[]) {
-    
+  /*进行表达式求值自动测试*/  
    if (argc == 3 && strcmp(argv[1], "--expr-test") == 0) {
      init_regex();
     const char *input_file = argv[2];
@@ -56,8 +56,8 @@ int main(int argc, char *argv[]) {
     printf("Total: %d, Correct: %d\n", total, correct);
     return 0;
 }
+/*进行表达式求值自动测试*/ 
 
-    
 #ifdef CONFIG_TARGET_AM
     am_init_monitor();
 #else
