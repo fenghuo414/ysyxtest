@@ -31,7 +31,7 @@ void isa_reg_display() {
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {
-//  printf("isa_reg_str2val called with '%s'\n", s); 
+
     if (strcmp(s, "pc") == 0) { 
         *success = true; 
         return cpu.pc;
@@ -45,7 +45,7 @@ word_t isa_reg_str2val(const char *s, bool *success) {
       }
     }
 
-    // 支持 x0~xN (RV32E: x0~x15, RV32I: x0~x31)
+   
     for (int i = 0; i < gpr_num; i++) {
       char xname[4];
       sprintf(xname, "x%d", i);

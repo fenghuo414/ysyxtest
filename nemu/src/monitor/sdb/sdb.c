@@ -48,11 +48,10 @@ static int cmd_q(char *args) {
 }
 static int cmd_si(char *args) {
   int n = 1;  
-
+  
   if (args != NULL) {
     n = strtol(args, NULL, 10);  
   }
-
   cpu_exec(n);
 
   return 0;
@@ -64,7 +63,7 @@ static int cmd_info(char *args) {
         return 0; 
     }
     if (strcmp(args, "r") == 0) { 
-        isa_reg_display();  // 原来的寄存器输出
+        isa_reg_display();  
     } 
     else if (strcmp(args, "w") == 0) { 
   #ifdef CONFIG_WATCHPOINT
