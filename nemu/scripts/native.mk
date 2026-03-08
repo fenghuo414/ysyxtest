@@ -29,7 +29,7 @@ override ARGS += $(ARGS_DIFF)
 
 # By default, NEMU runs in batch mode (-b) when using `make run`.
 # Set BATCH=0 to enter the interactive monitor, e.g. `make BATCH=0 run`.
-BATCH ?= 1
+BATCH ?= 0
 ifeq ($(BATCH),1)
 override ARGS += -b
 endif
