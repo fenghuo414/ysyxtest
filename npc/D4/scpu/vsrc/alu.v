@@ -42,7 +42,7 @@ always @(*) begin
     branch_taken = 0;
     case (optype)
         6'b000000: begin // addi
-            data = rd1 +imm;
+            data = rd1 + imm;
             we = 1'b1;
             return1=0;
         end
