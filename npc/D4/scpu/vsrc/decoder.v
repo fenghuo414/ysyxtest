@@ -329,6 +329,8 @@ always @(*) begin
                 3'b000: begin
                     if (inst[31:20] == 12'h000) begin // ecall
                         optype = 6'b101001;
+                    end else if (inst[31:20] == 12'h001) begin // ebreak
+                        optype = 6'b001000;
                     end else if (inst[31:20] == 12'h302) begin // mret
                         optype = 6'b101010;
                     end

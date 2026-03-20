@@ -48,7 +48,7 @@ run: run-env
 		$(BINARY) $(filter-out -b,$(ARGS)) $(IMG); \
 	else \
 		$(NEMU_EXEC); \
-	fi
+	
 
 gdb: run-env
 	$(call git_commit, "gdb NEMU")

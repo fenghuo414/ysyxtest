@@ -19,6 +19,10 @@ extern "C" void sdb_poll(void) __attribute__((weak));
 extern "C" void sdb_after_step(void) __attribute__((weak));
 extern "C" void device_timer_tick(void);
 extern "C" void check_watchpoints(void) __attribute__((weak));
+extern "C" int npc_has_trap(void);
+extern "C" int npc_get_trap_code(void);
+extern "C" int npc_get_trap_pc(void);
+extern "C" void npc_clear_trap(void);
 
 static Vtop* top = nullptr;
 
@@ -96,7 +100,8 @@ int main(int argc, char **argv) {
  
 
     
-    uint64_t time = 2; 
+    uint64_t time = 2;
+    int sim_exit_code = 0;
     while(!Verilated::gotFinish()) {
         device_timer_tick();
         if (sdb_poll) sdb_poll();
@@ -110,17 +115,25 @@ int main(int argc, char **argv) {
         }
             if (sdb_after_step) sdb_after_step();
             if (check_watchpoints) check_watchpoints();
-      
-        if(top->halt_flag) {
+
+        if (npc_has_trap()) {
+            int trap_pc = npc_get_trap_pc();
+            int trap_code = npc_get_trap_code();
             if(top->regs_out[10] == 0) {  // a0 = x10
-                printf("HIT GOOD TRAP at pc = 0x%08x\n", top->pc);
+                printf("HIT GOOD TRAP at pc = 0x%08x\n", trap_pc);
+                sim_exit_code = 0;
             } else {
                 printf("npc: ABORT at pc = 0x%08x, code = %d\n",
-                       top->pc, top->regs_out[10]);
+                       trap_pc, top->regs_out[10]);
+                if (trap_code != 0) {
+                    printf("npc: trap code from DPI = %d\n", trap_code);
+                }
                 dump_regs();
                 printf("iringbuf:\n");
-                iringbuf_print(stdout, top->pc);
+                iringbuf_print(stdout, trap_pc);
+                sim_exit_code = top->regs_out[10] ? top->regs_out[10] : 1;
             }
+            npc_clear_trap();
             break;
         }
 
@@ -130,5 +143,5 @@ int main(int argc, char **argv) {
     trace_close();
     top->final();
     delete top;
-    return 0;
+    return sim_exit_code;
 }

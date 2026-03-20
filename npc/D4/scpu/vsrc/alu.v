@@ -1,5 +1,8 @@
+import "DPI-C" function void npc_trap(input int code, input int pc);
+/* verilator lint_off UNOPTFLAT */
 module alu(
     input clk,
+    input rst,
     input [31:0] regs_out[0:31] ,
     input  [5:0]  optype,
     input  [4:0]  rd,
@@ -88,7 +91,6 @@ always @(*) begin
             valid =1;
         end
         6'b001000: begin // ebreak
-           npc_trap(0,pc);
         end
         6'b001001: begin // beq
             return1 = pc + imm;
@@ -321,6 +323,13 @@ always @(*) begin
             data = 32'b0;
         end
     endcase
+end
+
+always @(posedge clk or posedge rst) begin
+    if (rst) begin
+    end else if (optype == 6'b001000) begin
+        npc_trap(regs_out[10], pc);
+    end
 end
 
 endmodule

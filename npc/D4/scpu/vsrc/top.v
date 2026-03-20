@@ -1,5 +1,3 @@
-import "DPI-C" function void npc_trap(input int code, input int pc);
-/* verilator lint_off UNOPTFLAT */
 
 module top(
     input clk,
@@ -21,7 +19,6 @@ module top(
     output [3:0] wmask,
     output [5:0] optype,
     output [31:0] inst,
-    output reg halt_flag,
     output reg [31:0] csr_mstatus,
     output reg [31:0] csr_mepc,
     output reg [31:0] csr_mcause,
@@ -29,13 +26,6 @@ module top(
     output reg [31:0] csr_mcycle,
     output reg [31:0] csr_mcycleh
 );
-always @(posedge clk) begin
-        if (inst == 32'h00100073) begin  
-            halt_flag <= 1;
-        end else begin
-            halt_flag <= 0;
-        end
-    end
 
 assign pc = pc_wire;
 
@@ -102,6 +92,7 @@ alu alu0(
     .shamt(shamt),
     .regs_out(regs_out),
     .clk(clk),
+    .rst(rst),
     .optype  (optype  ),
     .pc(pc_wire),
     .return1(return1),
