@@ -312,13 +312,6 @@ always @(*) begin
 
 
 
-
-
-
-
-
-
-
         default: begin
             data = 32'b0;
         end
