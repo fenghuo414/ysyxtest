@@ -4,7 +4,6 @@
 #include "device.h"
 
 uint32_t device_serial_read(uint32_t addr) {
-    // serial read returns 0 for now (no input implemented)
     (void)addr;
     return 0u;
 }

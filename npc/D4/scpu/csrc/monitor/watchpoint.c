@@ -7,15 +7,9 @@
 extern "C" {
 #endif
 
-/* Minimal watchpoint implementation adapted from NEMU's monitor.
- * Supports expressions: literal (dec/hex), $pc, xN (register), *ADDR (memory read),
- * and simple comparisons using == and !=.
- */
-
 extern unsigned int npc_get_pc(void);
 extern uint32_t npc_get_reg(int idx);
 extern uint32_t pmem_read(uint32_t raddr, uint32_t pc);
-/* sdb hooks */
 extern void sdb_set_enabled(int v);
 extern void sdb_poll(void);
 
@@ -67,7 +61,7 @@ static int parse_uint32(const char *s, uint32_t *out) {
 static uint32_t eval_primary(const char *s, int *success) {
     char buf[128];
     trim_ws(s, buf, sizeof(buf));
-    /* support optional leading '$' for registers, e.g. $x1 */
+
     const char *p = buf;
     if (buf[0] == '$') p = buf + 1;
     if (p[0] == 'p' && (p[1] == 'c' && p[2] == '\0')) {
@@ -99,7 +93,7 @@ static uint32_t eval_primary(const char *s, int *success) {
 }
 
 static uint32_t eval_expr_simple(const char *e, int *success) {
-    /* support == and != */
+
     const char *pos = strstr(e, "==");
     if (pos) {
         char left[128]; char right[128];
@@ -157,7 +151,6 @@ static WP* new_wp() {
 WP* new_wp_for_expr(const char *e) {
     if (strcmp(e, "") == 0) return NULL;
     if (strcmp(e, "$pc") == 0) {
-        /* discourage meaningless watchpoint */
         printf("Warning: watchpoint on $pc is allowed but consider using '$pc == X' instead.\n");
     }
     WP *wp = new_wp();
@@ -168,7 +161,6 @@ WP* new_wp_for_expr(const char *e) {
     uint32_t val = eval_expr_simple(wp->expr, &success);
     if (!success) {
         printf("Invalid expression for watchpoint!\n");
-        /* remove wp */
         head = wp->next;
         wp->next = free_;
         free_ = wp;
@@ -214,7 +206,6 @@ void info_wp() {
     }
 }
 
-/* 返回 true 表示触发 */
 void check_watchpoints() {
     WP *wp = head;
     int triggered = 0;
@@ -235,7 +226,7 @@ void check_watchpoints() {
         wp = wp->next;
     }
     if (triggered) {
-        /* enable sdb; main loop will enter monitor on next cycle */
+
         sdb_set_enabled(1);
     }
 }

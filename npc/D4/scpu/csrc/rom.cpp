@@ -16,7 +16,6 @@ static const uint32_t ROM_BASE = 0x80000000;
 
 extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask);
 
-// Helper: convert 2 hex chars to a byte
 static uint8_t hex2byte(const char* s) {
     uint8_t val = 0;
     for(int i=0;i<2;i++) {
@@ -32,7 +31,6 @@ static uint8_t hex2byte(const char* s) {
     return val;
 }
 
-// 初始化 ROM
 void init_rom(const char* filename) {
     std::ifstream fin(filename);
     if(!fin.is_open()) {
@@ -82,7 +80,6 @@ void init_rom(const char* filename) {
     std::cout << "Loaded ROM: " << rom_mem.size() << " instructions" << std::endl;
 }
 
-// 外部接口
 extern "C" uint32_t rom_read(uint32_t pc) {
     if(pc < ROM_BASE) return 0x00100073; 
     uint32_t addr = (pc - ROM_BASE) >> 2;

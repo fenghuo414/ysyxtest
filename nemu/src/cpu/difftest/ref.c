@@ -58,6 +58,5 @@ __EXPORT void difftest_raise_intr(word_t NO) {
 __EXPORT void difftest_init(int port) {
   void init_mem();
   init_mem();
-  /* Perform ISA dependent initialization. */
   init_isa();
 }

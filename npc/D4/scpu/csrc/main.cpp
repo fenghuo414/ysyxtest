@@ -8,17 +8,15 @@
 #include "monitor/iringbuf.h"
 #include "difftest.h"
 
-
 extern void init_rom(const char *filename);
-
 
 extern "C" uint32_t get_mem_top();
 
-extern "C" void sdb_init(int argc, char **argv) __attribute__((weak));
-extern "C" void sdb_poll(void) __attribute__((weak));
-extern "C" void sdb_after_step(void) __attribute__((weak));
+extern "C" void sdb_init(int argc, char **argv);
+extern "C" void sdb_poll(void);
+extern "C" void sdb_after_step(void);
 extern "C" void device_timer_tick(void);
-extern "C" void check_watchpoints(void) __attribute__((weak));
+extern "C" void check_watchpoints(void);
 extern "C" int npc_has_trap(void);
 extern "C" int npc_get_trap_code(void);
 extern "C" int npc_get_trap_pc(void);
@@ -70,7 +68,6 @@ int main(int argc, char **argv) {
    
     init_rom(argv[1]); 
 
-    
     top = new Vtop;
     if (difftest_on) {
         difftest_init(ref_so, 0);
@@ -83,13 +80,11 @@ int main(int argc, char **argv) {
     top->clk = 0;
     top->rst = 1;
 
-
     Verilated::traceEverOn(true);
     tfp = new VerilatedFstC;
     top->trace(tfp, 99); 
     tfp->open("wave.fst");
 
- 
     for(int i = 0; i < 2; i++){
         top->clk = 0; top->eval();
         top->clk = 1; top->eval();
@@ -97,9 +92,6 @@ int main(int argc, char **argv) {
     }
     top->rst = 0;
 
- 
-
-    
     uint64_t time = 2;
     int sim_exit_code = 0;
     while(!Verilated::gotFinish()) {

@@ -26,7 +26,6 @@ sim:
 		$(VERILATOR) $(VERILATOR_FLAGS) \
 			--top-module $(TOPNAME) \
 			$(VSRC) $(CSRC) $(CSRC_C) $(TSRC) \
-
 			$(addprefix -CFLAGS , $(CXXFLAGS)) \
 			$(addprefix -LDFLAGS , $(LDFLAGS))
 	# 编译生成的可执行文件并运行，传入 HEX 文件
@@ -42,6 +41,8 @@ run: sim
 
 
 include ../../../Makefile
+
+LDFLAGS += -lreadline
 
 ifeq ($(ITRACE),1)
 CXXFLAGS += -DITRACE -I/usr/include

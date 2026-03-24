@@ -10,13 +10,13 @@ void device_timer_tick(void) {
 
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
-    /* adjust to local timezone so target RTC appears in local time */
+ 
     time_t sec = (time_t)ts.tv_sec;
     struct tm lt = *localtime(&sec);
 #if defined(__USE_BSD) || defined(__GLIBC__) || defined(__APPLE__)
-    long gmtoff = lt.tm_gmtoff; /* seconds east of UTC */
+    long gmtoff = lt.tm_gmtoff;
 #else
-    /* fallback: assume no offset */
+
     long gmtoff = 0;
 #endif
     cached_us = (uint64_t)(ts.tv_sec + gmtoff) * 1000000ULL + (uint64_t)(ts.tv_nsec / 1000);
