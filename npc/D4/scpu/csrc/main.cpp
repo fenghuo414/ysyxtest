@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "verilated_fst_c.h"
 #include <cstdio>
+#include <cstring>
 #include "monitor/trace.h"
 #include "monitor/iringbuf.h"
 #include "difftest.h"
@@ -11,6 +12,7 @@
 extern void init_rom(const char *filename);
 
 extern "C" uint32_t get_mem_top();
+extern "C" void mtrace_set_runtime_enabled(int enabled);
 
 extern "C" void sdb_init(int argc, char **argv);
 extern "C" void sdb_poll(void);
@@ -49,24 +51,37 @@ extern "C" uint32_t npc_get_reg(int idx) {
 int main(int argc, char **argv) {
     Verilated::commandArgs(argc, argv);
 
+    const char *hex_path = nullptr;
+    const char *elf_path = nullptr;
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--elf") == 0) {
+            if (i + 1 < argc) {
+                elf_path = argv[++i];
+            }
+            continue;
+        }
+        if (strncmp(argv[i], "--elf=", 6) == 0) {
+            elf_path = argv[i] + 6;
+            continue;
+        }
+        if (!hex_path && argv[i][0] != '-') {
+            hex_path = argv[i];
+        }
+    }
+
     const char *ref_so = getenv("REF_SO");
     bool difftest_on = (ref_so != nullptr);
 
-    if(argc < 2) {
-        std::cerr << "Usage: " << argv[0] << " program.hex\n";
+    if (!hex_path) {
+        std::cerr << "Usage: " << argv[0] << " program.hex [--elf program.elf]\n";
         return 1;
     }
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--diff") == 0) {
-            difftest_on = true;
-        } else if (strcmp(argv[i], "--ref") == 0 && i + 1 < argc) {
-            ref_so = argv[i + 1];
-            i++;
-        }
-    }
+
+    trace_set_elf(elf_path);
+   
     if (sdb_init) sdb_init(argc, argv);
    
-    init_rom(argv[1]); 
+    init_rom(hex_path); 
 
     top = new Vtop;
     if (difftest_on) {
@@ -85,14 +100,14 @@ int main(int argc, char **argv) {
     top->trace(tfp, 99); 
     tfp->open("wave.fst");
 
-    for(int i = 0; i < 2; i++){
+    for(int i = 0; i < 10; i++){
         top->clk = 0; top->eval();
         top->clk = 1; top->eval();
         if(tfp) tfp->dump(i); 
     }
     top->rst = 0;
 
-    uint64_t time = 2;
+    uint64_t time = 10;
     int sim_exit_code = 0;
     while(!Verilated::gotFinish()) {
         device_timer_tick();
@@ -102,6 +117,21 @@ int main(int argc, char **argv) {
         if(tfp) tfp->dump(time++);
         top->clk = 1; top->eval();
         if(tfp) tfp->dump(time++);
+#ifdef MTRACE
+        if (top->mcommit_valid) {
+            if (top->mcommit_wen) {
+                mtrace_log("W addr=0x%08x data=0x%08x pc=0x%08x\n",
+                           top->mcommit_addr,
+                           top->mcommit_wdata,
+                           top->mcommit_pc);
+            } else {
+                mtrace_log("R addr=0x%08x val=0x%08x pc=0x%08x\n",
+                           top->mcommit_addr,
+                           top->mcommit_rdata,
+                           top->mcommit_pc);
+            }
+        }
+#endif
         if (difftest_is_enabled()) {
             difftest_step(pc_before, top->pc, top->regs_out);
         }
@@ -111,7 +141,7 @@ int main(int argc, char **argv) {
         if (npc_has_trap()) {
             int trap_pc = npc_get_trap_pc();
             int trap_code = npc_get_trap_code();
-            if(top->regs_out[10] == 0) {  // a0 = x10
+            if(top->regs_out[10] == 0) {  
                 printf("HIT GOOD TRAP at pc = 0x%08x\n", trap_pc);
                 sim_exit_code = 0;
             } else {

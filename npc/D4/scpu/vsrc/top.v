@@ -19,6 +19,13 @@ module top(
     output [3:0] wmask,
     output [5:0] optype,
     output [31:0] inst,
+    output reg        mcommit_valid,
+    output reg        mcommit_wen,
+    output reg [31:0] mcommit_pc,
+    output reg [31:0] mcommit_addr,
+    output reg [31:0] mcommit_wdata,
+    output reg [3:0]  mcommit_wmask,
+    output reg [31:0] mcommit_rdata,
     output reg [31:0] csr_mstatus,
     output reg [31:0] csr_mepc,
     output reg [31:0] csr_mcause,
@@ -26,6 +33,8 @@ module top(
     output reg [31:0] csr_mcycle,
     output reg [31:0] csr_mcycleh
 );
+
+import "DPI-C" function int rom_read(input int pc);
 
 assign pc = pc_wire;
 
@@ -52,10 +61,7 @@ pc pc0(
     .return1(return1),
     .branch_taken(branch_taken)
 );
-rom rom0(
-    .pc(pc_wire),
-    .inst(inst)
-);
+assign inst = rom_read(pc_wire);
 decoder decode0(
     .inst(inst), 
     .optype(optype),
@@ -129,6 +135,26 @@ memory memory0(
     .pc(pc_wire),
     .rdata(rdata)
 );
+
+always @(posedge clk or posedge rst) begin
+    if (rst) begin
+        mcommit_valid <= 1'b0;
+        mcommit_wen <= 1'b0;
+        mcommit_pc <= 32'b0;
+        mcommit_addr <= 32'b0;
+        mcommit_wdata <= 32'b0;
+        mcommit_wmask <= 4'b0;
+        mcommit_rdata <= 32'b0;
+    end else begin
+        mcommit_valid <= valid;
+        mcommit_wen <= wen;
+        mcommit_pc <= pc_wire;
+        mcommit_addr <= addr;
+        mcommit_wdata <= wdata;
+        mcommit_wmask <= wmask;
+        mcommit_rdata <= rdata;
+    end
+end
 
 
 

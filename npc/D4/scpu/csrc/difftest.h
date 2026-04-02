@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #ifndef NPC_GPR_NUM
-#define NPC_GPR_NUM 16
+#define NPC_GPR_NUM 32
 #endif
 
 typedef struct {

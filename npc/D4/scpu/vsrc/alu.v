@@ -45,7 +45,7 @@ always @(*) begin
     branch_taken = 0;
     case (optype)
         6'b000000: begin // addi
-            data = rd1 + imm;
+            data = rd1 +imm;
             we = 1'b1;
             return1=0;
         end
@@ -239,10 +239,16 @@ always @(*) begin
            we = 1'b1; 
            case(imm)
             12'hF11: begin // mvendorid
-                data = 32'h79737978;
+                data = 32'b0;
             end
             12'hF12: begin // marchid
-                data = 32'd26010034;
+                data = 32'b0;
+            end
+            12'hF13: begin // mimpid
+                data = 32'b0;
+            end
+            12'hF14: begin // mhartid
+                data = 32'b0;
             end
             12'h300: begin // mstatus
                 data = csr_mstatus;
@@ -271,10 +277,16 @@ always @(*) begin
            we = 1'b1;
            case(imm)
             12'hF11: begin // mvendorid
-                data = 32'h79737978;
+                data = 32'b0;
             end
             12'hF12: begin // marchid
-                data = 32'd26010034;
+                data = 32'b0;
+            end
+            12'hF13: begin // mimpid
+                data = 32'b0;
+            end
+            12'hF14: begin // mhartid
+                data = 32'b0;
             end
             12'h300: begin // mstatus
                 data = csr_mstatus;

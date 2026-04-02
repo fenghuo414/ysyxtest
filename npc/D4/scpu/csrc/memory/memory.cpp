@@ -6,9 +6,15 @@
 #include "../device/device.h"
 #include "../monitor/iringbuf.h"
 
+extern "C" void difftest_set_skip_ref(void);
+
 static const uint32_t MEM_BASE = 0x80000000;
 static const uint32_t RAM_SIZE = 128*1024*1024;
 static uint8_t pmem[RAM_SIZE];                 
+
+extern "C" void mtrace_set_runtime_enabled(int enabled) {
+    (void)enabled;
+}
 
 extern "C" uint32_t get_mem_top() {
     return MEM_BASE + RAM_SIZE;
@@ -22,9 +28,11 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
 
     uint32_t aligned = raddr & ~0x3u;
     if (aligned == SERIAL_ADDR) {
+        difftest_set_skip_ref();
         return device_serial_read(aligned);
     }
     if (aligned == RTC_ADDR_LO || aligned == RTC_ADDR_HI) {
+        difftest_set_skip_ref();
         return device_timer_read(aligned);
     }
     if(raddr < MEM_BASE || raddr + 3 >= MEM_BASE + RAM_SIZE) {
@@ -34,10 +42,6 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
     }
     uint32_t offset = raddr - MEM_BASE;
     uint32_t val = pmem[offset] | (pmem[offset+1]<<8) | (pmem[offset+2]<<16) | (pmem[offset+3]<<24);
-#ifdef MTRACE
-    extern void mtrace_log(const char *fmt, ...);
-    mtrace_log("[MTRACE] R addr=0x%08x val=0x%08x pc=0x%08x\n", raddr, val, pc);
-#endif
     return val;
 }
 
@@ -47,6 +51,7 @@ extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask) {
 
     uint32_t aligned = waddr & ~0x3u;
     if (aligned == SERIAL_ADDR) {
+        difftest_set_skip_ref();
 
         device_serial_write(aligned, wdata, wmask);
         return;
@@ -64,9 +69,5 @@ extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask) {
     if(wmask & 0x2) p[1] = (wdata >> 8) & 0xff;
     if(wmask & 0x4) p[2] = (wdata >> 16) & 0xff;
     if(wmask & 0x8) p[3] = (wdata >> 24) & 0xff;
-#ifdef MTRACE
-    extern void mtrace_log(const char *fmt, ...);
-    mtrace_log("[MTRACE] W addr=0x%08x data=0x%08x mask=0x%x\n", waddr, wdata, (int)wmask);
-#endif
 }
  

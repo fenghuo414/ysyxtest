@@ -2,10 +2,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <unistd.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 
-#include "../utils/disasm.h"
 #include "trace.h"
 #include "iringbuf.h"
 
@@ -20,6 +20,7 @@ static int sdb_last_instr_valid = 0;
 static uint32_t sdb_last_pc = 0;
 
 static int sdb_si_remaining = 0;
+static int sdb_trace_on_continue = 0;
 
 extern void init_wp_pool(void);
 extern void check_watchpoints(void);
@@ -103,27 +104,20 @@ void sdb_after_step(void) {
 
     if (sdb_last_instr_valid) {
       printf("inst= 0x%08x\n", sdb_last_instr);
-#ifdef ITRACE
-      unsigned char code[4];
-      code[0] = sdb_last_instr & 0xff;
-      code[1] = (sdb_last_instr >> 8) & 0xff;
-      code[2] = (sdb_last_instr >> 16) & 0xff;
-      code[3] = (sdb_last_instr >> 24) & 0xff;
-
-      char asmstr[128];
-      disassemble(asmstr, sizeof(asmstr), sdb_last_pc, code, 4);
-
-      itrace_log("pc=0x%08x inst=0x%08x asm=%s\n", sdb_last_pc, sdb_last_instr, asmstr);
-
-      if (strncmp(asmstr, "jal", 3) == 0 || strncmp(asmstr, "jalr", 4) == 0) {
-        ftrace_log("[FTRACE] %s @ 0x%08x\n", asmstr, sdb_last_pc);
-      }
+#if defined(ITRACE) || defined(FTRACE)
+  trace_on_instruction(sdb_last_pc, sdb_last_instr);
 #endif
       sdb_last_instr_valid = 0;
     }
   }
 
   if (sdb_si_remaining > 0) {
+#if defined(ITRACE) || defined(FTRACE)
+    unsigned int pc_now = npc_get_pc();
+    uint32_t inst_now = rom_read(pc_now);
+  trace_on_instruction(pc_now, inst_now);
+#endif
+
     sdb_si_remaining--;
 
     if (sdb_si_remaining == 0) {
@@ -144,23 +138,37 @@ void sdb_after_step(void) {
   } else {
     sdb_print_pc_after_step = 0;
   }
+
+#if defined(ITRACE) || defined(FTRACE)
+  if (sdb_trace_on_continue && sdb_si_remaining == 0 && !sdb_print_pc_after_step) {
+    unsigned int pc_now = npc_get_pc();
+    uint32_t inst_now = rom_read(pc_now);
+    trace_on_instruction(pc_now, inst_now);
+  }
+#endif
 }
 
 void sdb_init(int argc, char **argv) {
-  sdb_enabled = 1;
+  int batch = 0;
   for (int i = 1; i < argc; i++) {
-    if (strcmp(argv[i], "--no-step") == 0 || strcmp(argv[i], "--continue") == 0) {
-      sdb_enabled = 0;
-    } else if (strcmp(argv[i], "-s") == 0 || strcmp(argv[i], "--step") == 0) {
-      sdb_enabled = 1;
+    if (strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "--batch") == 0) {
+      batch = 1;
+      break;
     }
+  }
+
+  /* When stdin is not a terminal, avoid blocking on readline. */
+  if (!isatty(STDIN_FILENO)) batch = 1;
+
+  if (batch) {
+    sdb_enabled = 0;
+#if defined(ITRACE) || defined(FTRACE)
+    sdb_trace_on_continue = 1;
+#endif
   }
 
   printf("sdb: %s\n", sdb_enabled ? "step mode enabled" : "continue mode (sdb disabled)");
   init_wp_pool();
-#ifdef ITRACE
-  init_disasm();
-#endif
   iringbuf_init(256);
   trace_init();
 }
@@ -181,7 +189,7 @@ void sdb_poll(void) {
       while (*p == ' ' || *p == '\t') p++;
       int n = 1;
       if (*p != '\0') {
-        n = atoi(p);
+        n = atoi(p); 
         if (n <= 0) {
           printf("Usage: si [N]   (N must be >= 1)\n");
           free(buf);
@@ -189,6 +197,7 @@ void sdb_poll(void) {
         }
       }
       if (n == 1) {
+        sdb_trace_on_continue = 0;
         unsigned int pc = npc_get_pc();
         sdb_last_pc = pc;
         sdb_last_instr = rom_read(pc);
@@ -198,6 +207,7 @@ void sdb_poll(void) {
         free(buf);
         return;
       } else {
+        sdb_trace_on_continue = 0;
         sdb_si_remaining = n;
         if (n == 2) {
           unsigned int pc = npc_get_pc();
@@ -264,6 +274,7 @@ void sdb_poll(void) {
     }
 
     if (buf[0] == 'c' || buf[0] == 'C') {
+      sdb_trace_on_continue = 1;
       sdb_enabled = 0;
       free(buf);
       return;
