@@ -25,8 +25,7 @@ void trace_init(void) {
 #if defined(ITRACE) || defined(FTRACE)
   init_disasm();
 #endif
-  /* Lazy open: create trace.log only when the first trace line is emitted. */
-}
+  }
 
 void trace_close(void) {
   if (trace_fp) { fclose(trace_fp); trace_fp = NULL; }

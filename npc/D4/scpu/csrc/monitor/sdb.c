@@ -156,8 +156,6 @@ void sdb_init(int argc, char **argv) {
       break;
     }
   }
-
-  /* When stdin is not a terminal, avoid blocking on readline. */
   if (!isatty(STDIN_FILENO)) batch = 1;
 
   if (batch) {
