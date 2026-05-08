@@ -309,7 +309,7 @@ always @(*) begin
            endcase
         end
 
-        6'b101001: begin // ecall: trap to mtvec
+        6'b101001: begin // ecall
             ec = 1'b1;
             data = pc;
             return1 = csr_mtvec;

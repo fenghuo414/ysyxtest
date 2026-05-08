@@ -9,7 +9,7 @@ int printf(const char *fmt, ...) {
     char buf[1024];
     va_list ap;
     va_start(ap, fmt);
-    int n = vsprintf(buf, fmt, ap);
+    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     for (int i = 0; i < n; i++)
         putch(buf[i]);
@@ -157,6 +157,10 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
             total += buf_putc(&out, &remain, *fmt);
         }
         fmt++;
+        if (*fmt == '\0') {
+            total += buf_putc(&out, &remain, '%');
+            break;
+        }
     }
 
     if (size > 0) {
