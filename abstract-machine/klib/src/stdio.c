@@ -2,6 +2,7 @@
 #include <klib.h>
 #include <klib-macros.h>
 #include <stdarg.h>
+#include <stdint.h> // 必须引入以支持 uintptr_t
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 
@@ -35,7 +36,8 @@ static int buf_puts(char **out, size_t *remain, const char *s) {
     return cnt;
 }
 
-static int buf_putu(char **out, size_t *remain, unsigned int x, unsigned int base, int upper) {
+// 【修复点1】将 unsigned int 改为 unsigned long，以支持 64 位系统的指针地址打印
+static int buf_putu(char **out, size_t *remain, unsigned long x, unsigned int base, int upper) {
     char tmp[32];
     int len = 0;
     if (x == 0) {
@@ -58,7 +60,8 @@ static int buf_putu(char **out, size_t *remain, unsigned int x, unsigned int bas
     return cnt;
 }
 
-static int buf_putu_pad(char **out, size_t *remain, unsigned int x, unsigned int base, int upper, int width, char pad) {
+// 【修复点1续】同理，提升为 unsigned long
+static int buf_putu_pad(char **out, size_t *remain, unsigned long x, unsigned int base, int upper, int width, char pad) {
     char tmp[32];
     int len = 0;
     if (x == 0) {
@@ -94,7 +97,14 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
             continue;
         }
 
-        fmt++;
+        fmt++; // 跳过 '%'
+        
+        // 【修复点2】处理以单一 '%' 结尾的异常格式字符串
+        if (*fmt == '\0') {
+            total += buf_putc(&out, &remain, '%');
+            break;
+        }
+
         int width = 0;
         char pad = ' ';
         if (*fmt == '0') {
@@ -142,7 +152,8 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
         } else if (*fmt == 'p') {
             uintptr_t x = (uintptr_t)va_arg(ap, void *);
             total += buf_puts(&out, &remain, "0x");
-            total += buf_putu(&out, &remain, (unsigned int)x, 16, 0);
+            // 【修复点3】传入 x，由于 buf_putu 已支持 unsigned long，不再强转丢失高32位
+            total += buf_putu(&out, &remain, x, 16, 0);
         } else if (*fmt == 's') {
             const char *s = va_arg(ap, const char *);
             if (s == NULL) s = "(null)";
@@ -156,13 +167,12 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
             total += buf_putc(&out, &remain, '%');
             total += buf_putc(&out, &remain, *fmt);
         }
+        
+        // 【修复点4】完成当前占位符解析后，指针正常向后步进，进入下一轮循环
         fmt++;
-        if (*fmt == '\0') {
-            total += buf_putc(&out, &remain, '%');
-            break;
-        }
     }
 
+    // 统一在这里做最终的截断与收尾保护
     if (size > 0) {
         *out = '\0';
     }
@@ -174,7 +184,7 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
 }
 
 int sprintf(char *out, const char *fmt, ...) {
-  va_list ap;
+    va_list ap;
     va_start(ap, fmt);
     int ret = vsprintf(out, fmt, ap);
     va_end(ap);
@@ -182,7 +192,7 @@ int sprintf(char *out, const char *fmt, ...) {
 }
 
 int snprintf(char *out, size_t n, const char *fmt, ...) {
-  va_list ap;
+    va_list ap;
     va_start(ap, fmt);
     int ret = vsnprintf(out, n, fmt, ap);
     va_end(ap);
