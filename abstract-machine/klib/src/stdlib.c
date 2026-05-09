@@ -21,12 +21,28 @@ int abs(int x) {
 
 int atoi(const char* nptr) {
   int x = 0;
-  while (*nptr == ' ') { nptr ++; }
-  while (*nptr >= '0' && *nptr <= '9') {
-    x = x * 10 + *nptr - '0';
-    nptr ++;
+  int sign = 1; 
+
+  while (*nptr == ' ' || *nptr == '\t' || *nptr == '\n' || *nptr == '\r') { 
+    nptr++; 
   }
-  return x;
+
+
+  if (*nptr == '-') {
+    sign = -1;
+    nptr++;
+  } else if (*nptr == '+') {
+    sign = 1;
+    nptr++;
+  }
+
+
+  while (*nptr >= '0' && *nptr <= '9') {
+    x = x * 10 + (*nptr - '0');
+    nptr++;
+  }
+
+  return x * sign;
 }
 
 void *malloc(size_t size) {
