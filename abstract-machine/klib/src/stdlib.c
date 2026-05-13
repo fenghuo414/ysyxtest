@@ -27,7 +27,6 @@ int atoi(const char* nptr) {
     nptr++; 
   }
 
-
   if (*nptr == '-') {
     sign = -1;
     nptr++;
@@ -36,12 +35,10 @@ int atoi(const char* nptr) {
     nptr++;
   }
 
-
   while (*nptr >= '0' && *nptr <= '9') {
     x = x * 10 + (*nptr - '0');
     nptr++;
   }
-
   return x * sign;
 }
 

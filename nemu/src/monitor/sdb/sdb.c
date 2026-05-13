@@ -67,7 +67,7 @@ static int cmd_info(char *args) {
     } 
     else if (strcmp(args, "w") == 0) { 
   #ifdef CONFIG_WATCHPOINT
-        info_wp();          // 新增监视点输出
+        info_wp();         
   #else
       printf("Watchpoint is disabled.\n");
   #endif
@@ -106,10 +106,10 @@ static int cmd_x(char *args) {
 
 static int cmd_p(char *args) {
     bool success = true;
-    word_t result = expr(args, &success);  // expr 是求值的函数
+    word_t result = expr(args, &success);  
 
     if (success) {
-      printf("Result: %#x\n", (int32_t)result);   // 打印求值结果
+      printf("Result: %#x\n", (int32_t)result);   
     } else {
         printf("Invalid expression\n");
     }
