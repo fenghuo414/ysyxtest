@@ -52,7 +52,6 @@ extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask) {
     uint32_t aligned = waddr & ~0x3u;
     if (aligned == SERIAL_ADDR) {
         difftest_set_skip_ref();
-
         device_serial_write(aligned, wdata, wmask);
         return;
     }
