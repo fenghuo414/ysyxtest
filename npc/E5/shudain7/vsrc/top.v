@@ -84,7 +84,7 @@ module top(
     end
 
 
-    // ASCII（极简版）
+    // ASCII
 
     reg [7:0] ascii = 8'h00;
 
@@ -114,8 +114,7 @@ module top(
 
   
     // 5. 显示
-    // seg0~seg3: 按键显示
-    // seg6~seg7: 按键总次数
+  
 
     always @(*) begin
         if(key_down) begin
@@ -130,13 +129,13 @@ module top(
             seg3 = 7'b1111111;
         end
 
-        // 高两位显示按键次数
+    
         seg6 = hex2seg(key_count[3:0]);
         seg7 = hex2seg(key_count[7:4]);
     end
 
 
-    // 6. HEX → 七段
+
 
     function [6:0] hex2seg(input [3:0] h);
         case(h)
