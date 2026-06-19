@@ -57,7 +57,7 @@ module top(
   
     reg prev_f0 = 0;
     reg key_down = 0;
-    reg key_prev = 0;   // 用于计数上升沿
+    reg key_prev = 0;   
     reg [7:0] key_count = 0;
 
     always @(posedge clk) begin

@@ -3,7 +3,7 @@
 
 static Vtop dut;
 
-// 绑定所有 VGA 端口（注意位序：高位先绑定）
+
 void nvboard_bind_all_pins(Vtop* top) {
     nvboard_bind_pin(&top->VGA_R, 8, VGA_R7, VGA_R6, VGA_R5, VGA_R4, VGA_R3, VGA_R2, VGA_R1, VGA_R0);
     nvboard_bind_pin(&top->VGA_G, 8, VGA_G7, VGA_G6, VGA_G5, VGA_G4, VGA_G3, VGA_G2, VGA_G1, VGA_G0);

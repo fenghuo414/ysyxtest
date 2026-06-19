@@ -28,7 +28,6 @@ reg [9:0] y_cnt;
 wire h_valid = (x_cnt >= H_ACTIVE) && (x_cnt < H_BACK);
 wire v_valid = (y_cnt >= V_ACTIVE) && (y_cnt < V_BACK);
 
-// 像素计数器
 always @(posedge pclk or posedge reset) begin
     if(reset) begin
         x_cnt <= 0;
@@ -45,20 +44,19 @@ always @(posedge pclk or posedge reset) begin
     end
 end
 
-// 同步信号
+
 assign hsync = ~(x_cnt < H_FRONT);
 assign vsync = ~(y_cnt < V_FRONT);
 
-// 有效显示
+
 assign valid = h_valid & v_valid;
 
-// 当前有效像素地址
 assign h_addr = h_valid ? (x_cnt - H_ACTIVE) : 0;
 wire [8:0] y_off;
 assign y_off = y_cnt[8:0] - V_ACTIVE[8:0];
 assign v_addr = v_valid ? y_off : 9'd0;
 
-// 输出颜色
+
 assign vga_r = vga_data[23:16];
 assign vga_g = vga_data[15:8];
 assign vga_b = vga_data[7:0];
