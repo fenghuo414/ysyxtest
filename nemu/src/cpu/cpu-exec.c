@@ -96,6 +96,7 @@ void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
   iringbuf_push(s->pc, s->logbuf);
 #endif
 }
+
 static void execute(uint64_t n) {
   Decode s;
   for (; n > 0; n--) {
@@ -165,7 +166,7 @@ void cpu_exec(uint64_t n) {
       if (nemu_state.state == NEMU_ABORT) {
         IFDEF(CONFIG_ITRACE, iringbuf_dump(nemu_state.halt_pc));
       }
-      // fall through
+
     case NEMU_QUIT:
       statistic();
   }
