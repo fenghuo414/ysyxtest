@@ -85,7 +85,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? ??? ????? 01101 11", lui     , U, R(rd) =imm);
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal, J,
     R(rd) = s->pc + 4; s->dnpc = s->pc + imm;
-  IFDEF(CONFIG_FTRACE, if (rd == 1 && FTRACE_COND) { ftrace_call(s->pc, s->dnpc); })
+  IFDEF(CONFIG_FTRACE, if (rd == 1) { ftrace_call(s->pc, s->dnpc); })
   );
   INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr, I,
     R(rd) = s->pc + 4; s->dnpc = (src1 + imm) & ~1;
@@ -93,7 +93,7 @@ static int decode_exec(Decode *s) {
       int rs1 = BITS(s->isa.inst, 19, 15);
       if (rd == 0 && rs1 == 1 && imm == 0) {
         ftrace_ret(s->pc);
-      } else if (rd == 1 && FTRACE_COND) {
+      } else if (rd == 1) {
         ftrace_call(s->pc, s->dnpc);
       }
     })
