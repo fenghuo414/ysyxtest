@@ -18,6 +18,7 @@
 #include <device/mmio.h>
 #include <isa.h>
 #include <cpu/cpu.h> 
+
 #if   defined(CONFIG_PMEM_MALLOC)
 static uint8_t *pmem = NULL;
 #else // CONFIG_PMEM_GARRAY
