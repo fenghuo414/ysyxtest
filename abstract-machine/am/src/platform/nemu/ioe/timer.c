@@ -3,19 +3,19 @@
 
 static uint64_t boot_time = 0;
 
-static uint64_t read_rtc() {
-  uint32_t lo, hi;
-  hi = *(volatile uint32_t *)(RTC_ADDR + 4); 
-  lo = *(volatile uint32_t *)(RTC_ADDR + 0);  
+static uint64_t read_time() {
+  uint32_t hi = inl(RTC_ADDR + 4);
+  uint32_t lo = inl(RTC_ADDR + 0);
+
   return ((uint64_t)hi << 32) | lo;
 }
 
 void __am_timer_init() {
-  boot_time = read_rtc();
+  boot_time = read_time();
 }
 
 void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
-  uptime->us = read_rtc() - boot_time;
+  uptime->us = read_time() - boot_time;
 }
 
 void __am_timer_rtc(AM_TIMER_RTC_T *rtc) {
