@@ -15,12 +15,7 @@ static inline int screen_height() {
 }
 
 void __am_gpu_init() {
-  int i;
-  int w = screen_width();   // 用你已经实现的函数
-  int h = screen_height();
-  uint32_t *fb = (uint32_t *)(uintptr_t)FB_ADDR;
-  for (i = 0; i < w * h; i ++) fb[i] = i;
-  outl(SYNC_ADDR, 1);
+
 }
 
 void __am_gpu_config(AM_GPU_CONFIG_T *cfg) {
