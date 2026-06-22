@@ -37,15 +37,10 @@ void __am_gpu_fbdraw(AM_GPU_FBDRAW_T *ctl) {
       if (ctl->x + draw_w > w) draw_w = w - ctl->x;
       if (ctl->y + draw_h > h) draw_h = h - ctl->y;
 
-      uint32_t *fb = (uint32_t *)(uintptr_t)FB_ADDR;
-      const uint32_t *src = (const uint32_t *)ctl->pixels;
-      for (int j = 0; j < draw_h; j++) {
-        memcpy(&fb[(ctl->y + j) * w + ctl->x],
-               &src[j * ctl->w],
-               draw_w * sizeof(uint32_t));
+     
       }
     }
-  }
+  
   if (ctl->sync) {
     outl(SYNC_ADDR, 1);
   }
