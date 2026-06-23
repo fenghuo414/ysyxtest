@@ -30,7 +30,7 @@ always @(*) begin
                     rs1 = inst[19:15];
                     imm = {{20{inst[31]}}, inst[31:20]};
                 end
-                3'b0110: begin //ori
+                3'b110: begin //ori
                     optype = 6'b011100;
                     rd = inst[11:7];
                     rs1 = inst[19:15];

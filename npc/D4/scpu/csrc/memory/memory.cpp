@@ -38,7 +38,7 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
     if(raddr < MEM_BASE || raddr + 3 >= MEM_BASE + RAM_SIZE) {
         printf("[PMEM READ OUT OF RANGE] raddr=0x%x, pc=0x%x\n", raddr, pc);
         iringbuf_print(stderr, pc);
-        return 0x00100073; // ebreak
+        return 0x00100073; 
     }
     uint32_t offset = raddr - MEM_BASE;
     uint32_t val = pmem[offset] | (pmem[offset+1]<<8) | (pmem[offset+2]<<16) | (pmem[offset+3]<<24);

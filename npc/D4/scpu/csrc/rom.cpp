@@ -83,7 +83,7 @@ extern "C" uint32_t rom_read(uint32_t pc) {
         iringbuf_push(pc, inst);
         return inst;
     }
-    /* If PC outside ROM, still record access in iringbuf and return ebreak */
+
     iringbuf_push(pc, 0);
     return 0x00100073;
 }

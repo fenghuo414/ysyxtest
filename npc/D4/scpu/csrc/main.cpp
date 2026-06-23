@@ -1,10 +1,11 @@
 #include "Vtop.h"
 #include "verilated.h"
-#include <iostream>
 #include <cstdint>
-#include "verilated_fst_c.h"
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <iostream>
+#include "verilated_fst_c.h"
 #include "monitor/trace.h"
 #include "monitor/iringbuf.h"
 #include "difftest.h"
@@ -13,7 +14,6 @@ extern void init_rom(const char *filename);
 
 extern "C" uint32_t get_mem_top();
 extern "C" void mtrace_set_runtime_enabled(int enabled);
-
 extern "C" void sdb_init(int argc, char **argv);
 extern "C" void sdb_poll(void);
 extern "C" void sdb_after_step(void);
@@ -25,6 +25,42 @@ extern "C" int npc_get_trap_pc(void);
 extern "C" void npc_clear_trap(void);
 
 static Vtop* top = nullptr;
+
+struct SimArgs {
+    const char *hex_path = nullptr;
+    const char *elf_path = nullptr;
+};
+
+struct SimState {
+    Vtop *dut = nullptr;
+    VerilatedFstC *wave = nullptr;
+    uint64_t time = 10;
+    int exit_code = 0;
+};
+
+static bool parse_args(int argc, char **argv, SimArgs *args) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--elf") == 0) {
+            if (i + 1 < argc) {
+                args->elf_path = argv[++i];
+            }
+            continue;
+        }
+        if (strncmp(argv[i], "--elf=", 6) == 0) {
+            args->elf_path = argv[i] + 6;
+            continue;
+        }
+        if (!args->hex_path && argv[i][0] != '-') {
+            args->hex_path = argv[i];
+        }
+    }
+
+    if (!args->hex_path) {
+        std::cerr << "Usage: " << argv[0] << " program.hex [--elf program.elf]\n";
+        return false;
+    }
+    return true;
+}
 
 static void dump_regs() {
     static const char *names[32] = {
@@ -48,122 +84,168 @@ extern "C" uint32_t npc_get_reg(int idx) {
     return top->regs_out[idx];
 }
 
-int main(int argc, char **argv) {
-    Verilated::commandArgs(argc, argv);
-
-    const char *hex_path = nullptr;
-    const char *elf_path = nullptr;
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--elf") == 0) {
-            if (i + 1 < argc) {
-                elf_path = argv[++i];
-            }
-            continue;
-        }
-        if (strncmp(argv[i], "--elf=", 6) == 0) {
-            elf_path = argv[i] + 6;
-            continue;
-        }
-        if (!hex_path && argv[i][0] != '-') {
-            hex_path = argv[i];
-        }
-    }
-
+static void init_difftest(void) {
     const char *ref_so = getenv("REF_SO");
-    bool difftest_on = (ref_so != nullptr);
-
-    if (!hex_path) {
-        std::cerr << "Usage: " << argv[0] << " program.hex [--elf program.elf]\n";
-        return 1;
-    }
-
-    trace_set_elf(elf_path);
-   
-    if (sdb_init) sdb_init(argc, argv);
-   
-    init_rom(hex_path); 
-
-    top = new Vtop;
-    if (difftest_on) {
+    if (ref_so) {
         difftest_init(ref_so, 0);
         if (!difftest_is_enabled()) {
             fprintf(stderr, "difftest: disabled (missing ref so). Use --ref <path> or set REF_SO.\n");
         }
     }
-    VerilatedFstC* tfp = nullptr;
+}
 
-    top->clk = 0;
-    top->rst = 1;
-
+static void init_wave(SimState *sim) {
     Verilated::traceEverOn(true);
-    tfp = new VerilatedFstC;
-    top->trace(tfp, 99); 
-    tfp->open("wave.fst");
+    sim->wave = new VerilatedFstC;
+    sim->dut->trace(sim->wave, 99);
+    sim->wave->open("wave.fst");
+}
 
-    for(int i = 0; i < 10; i++){
-        top->clk = 0; top->eval();
-        top->clk = 1; top->eval();
-        if(tfp) tfp->dump(i); 
+static void dump_wave(SimState *sim) {
+    if (sim->wave) {
+        sim->wave->dump(sim->time++);
     }
-    top->rst = 0;
+}
 
-    uint64_t time = 10;
-    int sim_exit_code = 0;
-    while(!Verilated::gotFinish()) {
-        device_timer_tick();
-        if (sdb_poll) sdb_poll();
-        uint32_t pc_before = top->pc;
-        top->clk = 0; top->eval();
-        if(tfp) tfp->dump(time++);
-        top->clk = 1; top->eval();
-        if(tfp) tfp->dump(time++);
+static void reset_dut(SimState *sim) {
+    sim->dut->clk = 0;
+    sim->dut->rst = 1;
+
+    for (int i = 0; i < 10; i++) {
+        sim->dut->clk = 0;
+        sim->dut->eval();
+        sim->dut->clk = 1;
+        sim->dut->eval();
+        if (sim->wave) {
+            sim->wave->dump(i);
+        }
+    }
+    sim->dut->rst = 0;
+}
+
+static uint32_t step_dut(SimState *sim) {
+    uint32_t pc_before = sim->dut->pc;
+
+    sim->dut->clk = 0;
+    sim->dut->eval();
+    dump_wave(sim);
+
+    sim->dut->clk = 1;
+    sim->dut->eval();
+    dump_wave(sim);
+
+    return pc_before;
+}
+
+static void log_mtrace(const SimState *sim) {
 #ifdef MTRACE
-        if (top->mcommit_valid) {
-            if (top->mcommit_wen) {
-                mtrace_log("W addr=0x%08x data=0x%08x pc=0x%08x\n",
-                           top->mcommit_addr,
-                           top->mcommit_wdata,
-                           top->mcommit_pc);
-            } else {
-                mtrace_log("R addr=0x%08x val=0x%08x pc=0x%08x\n",
-                           top->mcommit_addr,
-                           top->mcommit_rdata,
-                           top->mcommit_pc);
-            }
+    if (sim->dut->mcommit_valid) {
+        if (sim->dut->mcommit_wen) {
+            mtrace_log("W addr=0x%08x data=0x%08x pc=0x%08x\n",
+                       sim->dut->mcommit_addr,
+                       sim->dut->mcommit_wdata,
+                       sim->dut->mcommit_pc);
+        } else {
+            mtrace_log("R addr=0x%08x val=0x%08x pc=0x%08x\n",
+                       sim->dut->mcommit_addr,
+                       sim->dut->mcommit_rdata,
+                       sim->dut->mcommit_pc);
         }
+    }
+#else
+    (void)sim;
 #endif
-        if (difftest_is_enabled()) {
-            difftest_step(pc_before, top->pc, top->regs_out);
-        }
-            if (sdb_after_step) sdb_after_step();
-            if (check_watchpoints) check_watchpoints();
+}
 
-        if (npc_has_trap()) {
-            int trap_pc = npc_get_trap_pc();
-            int trap_code = npc_get_trap_code();
-            if(top->regs_out[10] == 0) {  
-                printf("HIT GOOD TRAP at pc = 0x%08x\n", trap_pc);
-                sim_exit_code = 0;
-            } else {
-                printf("npc: ABORT at pc = 0x%08x, code = %d\n",
-                       trap_pc, top->regs_out[10]);
-                if (trap_code != 0) {
-                    printf("npc: trap code from DPI = %d\n", trap_code);
-                }
-                dump_regs();
-                printf("iringbuf:\n");
-                iringbuf_print(stdout, trap_pc);
-                sim_exit_code = top->regs_out[10] ? top->regs_out[10] : 1;
-            }
-            npc_clear_trap();
+static void step_difftest(uint32_t pc_before, const SimState *sim) {
+    if (difftest_is_enabled()) {
+        difftest_step(pc_before, sim->dut->pc, sim->dut->regs_out);
+    }
+}
+
+static bool handle_trap(SimState *sim) {
+    if (!npc_has_trap()) {
+        return false;
+    }
+
+    int trap_pc = npc_get_trap_pc();
+    int trap_code = npc_get_trap_code();
+    if (sim->dut->regs_out[10] == 0) {
+        printf("HIT GOOD TRAP at pc = 0x%08x\n", trap_pc);
+        sim->exit_code = 0;
+    } else {
+        printf("npc: ABORT at pc = 0x%08x, code = %d\n",
+               trap_pc, sim->dut->regs_out[10]);
+        if (trap_code != 0) {
+            printf("npc: trap code from DPI = %d\n", trap_code);
+        }
+        dump_regs();
+        printf("iringbuf:\n");
+        iringbuf_print(stdout, trap_pc);
+        sim->exit_code = sim->dut->regs_out[10] ? sim->dut->regs_out[10] : 1;
+    }
+
+    npc_clear_trap();
+    return true;
+}
+
+static void run_simulation(SimState *sim) {
+    while (!Verilated::gotFinish()) {
+        device_timer_tick();
+        sdb_poll();
+
+        uint32_t pc_before = step_dut(sim);
+        log_mtrace(sim);
+        step_difftest(pc_before, sim);
+
+        sdb_after_step();
+        check_watchpoints();
+
+        if (handle_trap(sim)) {
             break;
         }
+    }
+}
 
+static void close_sim(SimState *sim) {
+    if (sim->wave) {
+        sim->wave->close();
+        delete sim->wave;
+        sim->wave = nullptr;
     }
 
-    if(tfp) tfp->close();
     trace_close();
-    top->final();
-    delete top;
-    return sim_exit_code;
+
+    if (sim->dut) {
+        sim->dut->final();
+        delete sim->dut;
+        sim->dut = nullptr;
+        top = nullptr;
+    }
+}
+
+int main(int argc, char **argv) {
+    Verilated::commandArgs(argc, argv);
+
+    SimArgs args;
+    if (!parse_args(argc, argv, &args)) {
+        return 1;
+    }
+
+    trace_set_elf(args.elf_path);
+    sdb_init(argc, argv);
+
+    init_rom(args.hex_path);
+
+    SimState sim;
+    sim.dut = new Vtop;
+    top = sim.dut;
+
+    init_difftest();
+    init_wave(&sim);
+    reset_dut(&sim);
+    run_simulation(&sim);
+    close_sim(&sim);
+
+    return sim.exit_code;
 }
