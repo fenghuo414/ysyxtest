@@ -167,7 +167,7 @@ void sdb_init(int argc, char **argv) {
 
   printf("sdb: %s\n", sdb_enabled ? "step mode enabled" : "continue mode (sdb disabled)");
   init_wp_pool();
-  iringbuf_init(256);
+  iringbuf_init(50);
   trace_init();
 }
 

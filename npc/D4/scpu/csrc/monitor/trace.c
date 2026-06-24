@@ -25,7 +25,7 @@ void trace_init(void) {
 #if defined(ITRACE) || defined(FTRACE)
   init_disasm();
 #endif
-  }
+}
 
 void trace_close(void) {
   if (trace_fp) { fclose(trace_fp); trace_fp = NULL; }
