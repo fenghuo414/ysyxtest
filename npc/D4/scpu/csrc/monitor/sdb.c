@@ -105,7 +105,7 @@ void sdb_after_step(void) {
     if (sdb_last_instr_valid) {
       printf("inst= 0x%08x\n", sdb_last_instr);
 #if defined(ITRACE) || defined(FTRACE)
-  trace_on_instruction(sdb_last_pc, sdb_last_instr);
+      trace_on_instruction(sdb_last_pc, sdb_last_instr);
 #endif
       sdb_last_instr_valid = 0;
     }
@@ -115,7 +115,7 @@ void sdb_after_step(void) {
 #if defined(ITRACE) || defined(FTRACE)
     unsigned int pc_now = npc_get_pc();
     uint32_t inst_now = rom_read(pc_now);
-  trace_on_instruction(pc_now, inst_now);
+    trace_on_instruction(pc_now, inst_now);
 #endif
 
     sdb_si_remaining--;
@@ -181,47 +181,39 @@ void sdb_poll(void) {
     if (buf[0] != '\0') {
       add_history(buf);
     }
+
     if (strncmp(buf, "si", 2) == 0 &&
         (buf[2] == '\0' || buf[2] == ' ' || buf[2] == '\t')) {
       char *p = buf + 2;
       while (*p == ' ' || *p == '\t') p++;
       int n = 1;
       if (*p != '\0') {
-        n = atoi(p); 
+        n = atoi(p);
         if (n <= 0) {
           printf("Usage: si [N]   (N must be >= 1)\n");
           free(buf);
           continue;
         }
       }
+
+      sdb_trace_on_continue = 0;
+
       if (n == 1) {
-        sdb_trace_on_continue = 0;
         unsigned int pc = npc_get_pc();
         sdb_last_pc = pc;
         sdb_last_instr = rom_read(pc);
         sdb_last_instr_valid = 1;
         sdb_print_pc_after_step = 1;
         sdb_si_remaining = 0;
-        free(buf);
-        return;
       } else {
-        sdb_trace_on_continue = 0;
+        sdb_last_instr_valid = 0;
+        sdb_print_pc_after_step = 0;
         sdb_si_remaining = n;
-        if (n == 2) {
-          unsigned int pc = npc_get_pc();
-          sdb_last_pc = pc;
-          sdb_last_instr = rom_read(pc);
-          sdb_last_instr_valid = 1;
-          sdb_print_pc_after_step = 1;
-        } else {
-          sdb_last_instr_valid = 0;
-          sdb_print_pc_after_step = 0;
-        }
-
         sdb_enabled = 0;
-        free(buf);
-        return;
       }
+
+      free(buf);
+      return;
     }
 
     if (strncmp(buf, "info", 4) == 0) {

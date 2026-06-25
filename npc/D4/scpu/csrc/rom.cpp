@@ -1,5 +1,4 @@
 #include <cstdint>
-#include <cstdlib>
 #include <fstream>
 #include <vector>
 #include <iostream>
@@ -7,109 +6,87 @@
 #include "monitor/iringbuf.h"
 
 
-static const uint32_t ROM_BASE  = 0x80000000u;
-#define RISCV_EBREAK 0x00100073u   // ebreak 指令，用于越界时返回
-
-
 static std::vector<uint32_t> rom_mem;
 
-static uint8_t hex2byte(const char *s) {
-    char buf[3] = {s[0], s[1], '\0'};
-    char *end   = nullptr;
-    long val    = strtol(buf, &end, 16);
-    if (end != buf + 2) {
-        std::cerr << "[ROM] Invalid hex chars: " << s[0] << s[1] << std::endl;
-        exit(1);
+static const uint32_t ROM_BASE = 0x80000000;
+
+extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask);
+
+static uint8_t hex2byte(const char* s) {
+    uint8_t val = 0;
+    for(int i=0;i<2;i++) {
+        val <<= 4;
+        if(s[i]>='0' && s[i]<='9') val += s[i]-'0';
+        else if(s[i]>='A' && s[i]<='F') val += s[i]-'A'+10;
+        else if(s[i]>='a' && s[i]<='f') val += s[i]-'a'+10;
+        else {
+            std::cerr << "Invalid hex char: " << s[i] << std::endl;
+            exit(1);
+        }
     }
-    return static_cast<uint8_t>(val);
+    return val;
 }
 
-static void rom_mem_write_byte(uint32_t full_addr, uint8_t byte) {
-    if (full_addr < ROM_BASE) return;
-
-    uint32_t offset      = full_addr - ROM_BASE;
-    uint32_t word_addr   = offset >> 2;
-    uint32_t byte_offset = offset & 0x3u;
-
-    if (word_addr >= rom_mem.size())
-        rom_mem.resize(word_addr + 1, 0);
-
-    uint32_t shift = byte_offset * 8;
-    rom_mem[word_addr] = (rom_mem[word_addr] & ~(0xFFu << shift))
-                       | (static_cast<uint32_t>(byte) << shift);
-}
-
-
-void init_rom(const char *filename) {
+void init_rom(const char* filename) {
     std::ifstream fin(filename);
-    if (!fin.is_open()) {
-        std::cerr << "[ROM] Failed to open: " << filename << std::endl;
+    if(!fin.is_open()) {
+        std::cerr << "Failed to open ROM file: " << filename << std::endl;
         exit(1);
     }
 
     rom_mem.clear();
-    rom_mem.reserve(1024); 
 
     std::string line;
     uint32_t upper_addr = 0; 
-
-    while (std::getline(fin, line)) {
-        if (line.empty()) continue;
-        if (line[0] != ':') {
-            std::cerr << "[ROM] Invalid line: " << line << std::endl;
+    while(std::getline(fin, line)) {
+        if(line.empty()) continue;
+        if(line[0] != ':') {
+            std::cerr << "Invalid line in ROM file: " << line << std::endl;
             exit(1);
         }
+        uint8_t byte_count = hex2byte(line.c_str()+1);
+        uint16_t addr     = (hex2byte(line.c_str()+3) << 8) | hex2byte(line.c_str()+5);
+        uint8_t rec_type  = hex2byte(line.c_str()+7);
 
-        const char *p    = line.c_str() + 1;
-        uint8_t  byte_count = hex2byte(p);      p += 2;
-        uint16_t addr       = (hex2byte(p) << 8) | hex2byte(p + 2); p += 4;
-        uint8_t  rec_type   = hex2byte(p);      p += 2;
+        if(rec_type == 0x01) break; 
+        if(rec_type == 0x04) {   
+            upper_addr = (hex2byte(line.c_str()+9) << 8) | hex2byte(line.c_str()+11);
+            upper_addr <<= 16;
+            continue;
+        }
+        if(rec_type != 0x00) continue; // skip other types
 
-        switch (rec_type) {
-            case 0x01: 
-                goto done;
+        for(uint8_t i=0;i<byte_count;i++) {
+            uint8_t byte = hex2byte(line.c_str()+9+i*2);
+            uint32_t full_addr = upper_addr + addr + i;
+            if(full_addr < ROM_BASE) continue;
 
-            case 0x04: 
-                upper_addr = ((uint32_t)hex2byte(p) << 24)
-                           | ((uint32_t)hex2byte(p + 2) << 16);
-                break;
+            pmem_write(full_addr, byte, 0x1);
 
-            case 0x00: 
-                for (uint8_t i = 0; i < byte_count; i++) {
-                    uint8_t  byte      = hex2byte(p + i * 2);
-                    uint32_t full_addr = upper_addr + addr + i;
-                    rom_mem_write_byte(full_addr, byte);
-                }
-                break;
-
-            default:  
-                break;
+            uint32_t word_addr = (full_addr - ROM_BASE) >> 2;
+            uint32_t byte_offset = (full_addr - ROM_BASE) & 0x3;
+            if(word_addr >= rom_mem.size()) rom_mem.resize(word_addr+1);
+            uint32_t shift = byte_offset * 8;
+            rom_mem[word_addr] = (rom_mem[word_addr] & ~(0xffu << shift)) | (static_cast<uint32_t>(byte) << shift);
         }
     }
-done:
-    std::cout << "[ROM] Loaded " << rom_mem.size()
-              << " words (" << rom_mem.size() * 4 << " bytes) from "
-              << filename << std::endl;
+
+    fin.close();
+    std::cout << "Loaded ROM: " << rom_mem.size() << " instructions" << std::endl;
 }
 
-
 extern "C" uint32_t rom_read(uint32_t pc) {
-    if (pc < ROM_BASE) {
-        iringbuf_push(pc, RISCV_EBREAK);
-        return RISCV_EBREAK;
-    }
-
-    uint32_t word_addr = (pc - ROM_BASE) >> 2;
-    if (word_addr < rom_mem.size()) {
-        uint32_t inst = rom_mem[word_addr];
+    if(pc < ROM_BASE) return 0x00100073; 
+    uint32_t addr = (pc - ROM_BASE) >> 2;
+    if(addr < rom_mem.size()) {
+        uint32_t inst = rom_mem[addr];
         iringbuf_push(pc, inst);
         return inst;
     }
 
-    iringbuf_push(pc, RISCV_EBREAK);
-    return RISCV_EBREAK;
+    iringbuf_push(pc, 0);
+    return 0x00100073;
 }
-
 
 extern "C" size_t rom_image_size(void) {
     return rom_mem.size() * 4u;
