@@ -37,6 +37,7 @@ static void trim_ws(const char *s, char *out, size_t out_sz) {
     while (n > 0 && (out[n-1] == ' ' || out[n-1] == '\t')) {
         out[n-1] = '\0';
         n--;
+
     }
 }
 
@@ -185,13 +186,22 @@ void free_wp(WP *wp) {
 }
 
 void delete_wp(int no) {
+    WP *prev = NULL;
     WP *wp = head;
     while (wp) {
         if (wp->NO == no) {
+
+            if (prev == NULL) {
+     
+            } else {
+                prev->next = wp->next;  
+            }
+
             free_wp(wp);
             printf("Watchpoint %d deleted\n", no);
             return;
         }
+        prev = wp;
         wp = wp->next;
     }
     printf("No watchpoint %d found\n", no);

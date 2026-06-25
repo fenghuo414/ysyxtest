@@ -102,7 +102,6 @@ alu alu0(
     .optype  (optype  ),
     .pc(pc_wire),
     .return1(return1),
-    .rd    (rd    ),
     .imm   (imm   ),
     .rd1   (rd1   ),
     .rd2   (rd2   ),

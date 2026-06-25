@@ -5,7 +5,6 @@ module alu(
     input rst,
     input [31:0] regs_out[0:31] ,
     input  [5:0]  optype,
-    input  [4:0]  rd,
     input  [31:0]  imm,
     input  [31:0]  rd1,
     input  [31:0]  rd2,

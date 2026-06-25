@@ -54,7 +54,7 @@ module regfile (
                         12'h305: csr_mtvec <= rd1;
                     endcase
                 end
-                6'b101001: begin // ecall exception entry
+                6'b101001: begin // ecall 
                     csr_mepc <= data;
                     csr_mcause <= 32'd11;
                 end
