@@ -68,10 +68,12 @@ void difftest_init(const char *ref_so, size_t img_size) {
     img_size = rom_image_size();
   }
   if (img_size > 0) {
-    void *buf = malloc(img_size);
+
+    size_t copy_size = (img_size + 0xFFFFu) & ~(size_t)0xFFFFu;
+    void *buf = malloc(copy_size);
     assert(buf);
-    npc_memcpy_from_pmem(0x80000000u, buf, img_size);
-    ref_difftest_memcpy(0x80000000u, buf, img_size, DIFFTEST_TO_REF);
+    npc_memcpy_from_pmem(0x80000000u, buf, copy_size);
+    ref_difftest_memcpy(0x80000000u, buf, copy_size, DIFFTEST_TO_REF);
     free(buf);
   }
 
