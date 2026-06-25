@@ -233,6 +233,13 @@ always @(*) begin
             data = rd1 >> rd2[4:0];
             we = 1'b1;  
         end
+        6'b101011: begin // lb
+            addr = rd1 + imm;
+            valid = 1;
+            we = 1'b1;
+            rmask = 4'b0001;
+            data = {{24{rdata[7]}}, rdata[7:0]};
+        end
         6'b100111: begin // csrrs
            ec = 1'b1; 
            we = 1'b1; 

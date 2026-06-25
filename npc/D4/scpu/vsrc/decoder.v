@@ -242,12 +242,18 @@ always @(*) begin
                     rd = inst[11:7];
                     imm = {{20{inst[31]}}, inst[31:20]};
                     end
+                3'b000: begin//lb
+                    optype = 6'b101011;
+                    rs1 = inst[19:15];
+                    rd = inst[11:7];
+                    imm = {{20{inst[31]}}, inst[31:20]};
+                    end
                 3'b100: begin//lbu
                     optype = 6'b000110;
                     rs1 = inst[19:15];
                     rd = inst[11:7];
                     imm = {{20{inst[31]}}, inst[31:20]};
-                    end 
+                    end
                 3'b001: begin//lh
                     optype = 6'b100010;
                     rs1 = inst[19:15];
