@@ -54,7 +54,6 @@ pc pc0(
     .clk         (clk         ),
     .rst         (rst         ),
     .pc          (pc_wire     ),
-    .optype      (optype      ),
     .return1     (return1     ),
     .branch_taken(branch_taken),
     .trap_en     (trap_en     ),

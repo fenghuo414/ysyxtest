@@ -45,6 +45,7 @@ always @(*) begin
             data = pc + 4;
             we = 1'b1;
             return1 = (rd1 + imm) & ~32'h1;
+            branch_taken = 1'b1;
         end
         6'b000010: begin // add
             data = rd1+rd2;
@@ -97,9 +98,10 @@ always @(*) begin
             we = 1'b1;  
         end
         6'b001100: begin // jal
-            data = pc+4;
-            we = 1'b1;  
-            return1 = imm+pc;
+            data = pc + 4;
+            we = 1'b1;
+            return1 = imm + pc;
+            branch_taken = 1'b1;
         end
         6'b001101: begin // sub
             data = rd1 - rd2;
