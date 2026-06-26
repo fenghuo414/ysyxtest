@@ -99,7 +99,7 @@ void info_wp() {
     }
 }
 
-/* 返回 true 表示应该停机 */
+
 void check_watchpoints() {
 #ifdef CONFIG_WATCHPOINT
     WP *wp = head;

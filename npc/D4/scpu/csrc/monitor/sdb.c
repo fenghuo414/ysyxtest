@@ -253,7 +253,7 @@ void sdb_poll(void) {
       unsigned int addr = 0;
       if (sscanf(buf, "x %d %x", &cnt, &addr) >= 2) {
         for (int i = 0; i < cnt; i++) {
-          uint32_t v = pmem_read(addr + i * 4, 0xF);  // 整字读，用满 mask
+          uint32_t v = pmem_read(addr + i * 4, 0xF); 
           printf("0x%08x: 0x%08x\n", addr + i * 4, v);
         }
       } else {

@@ -1,4 +1,5 @@
 import "DPI-C" function void npc_trap(input int code, input int pc);
+import "DPI-C" function void npc_illegal_inst(input int pc);
 /* verilator lint_off UNOPTFLAT */
 module alu(
     input clk,
@@ -11,7 +12,7 @@ module alu(
     input  [31:0]  pc,
     input  [31:0]  rdata,
     input  [4:0]   shamt,
-    input  [31:0]  csr_rdata,   // 来自 csr 模块的旧值，用于写 rd
+    input  [31:0]  csr_rdata,   
     output reg [31:0]  data,
     output reg we,
     output reg wen,
@@ -235,17 +236,17 @@ always @(*) begin
             rmask = 4'b0001;
             data = {{24{rdata[7]}}, rdata[7:0]};
         end
-        6'b100111: begin // csrrs：rd = 旧 CSR 值
+        6'b100111: begin // csrrs
             data = csr_rdata;
             we = 1'b1;
         end
 
-        6'b101000: begin // csrrw：rd = 旧 CSR 值
+        6'b101000: begin // csrrw
             data = csr_rdata;
             we = 1'b1;
         end
 
-        // ecall / mret：跳转由 csr 模块的 trap_en/trap_pc 驱动，ALU 不参与
+
 
 
 
@@ -260,6 +261,8 @@ always @(posedge clk or posedge rst) begin
     if (rst) begin
     end else if (optype == 6'b001000) begin
         npc_trap(regs_out[10], pc);
+    end else if (optype == 6'b111111) begin
+        npc_illegal_inst(pc);
     end
 end
 

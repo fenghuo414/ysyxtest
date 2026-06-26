@@ -22,6 +22,7 @@ extern "C" void check_watchpoints(void);
 extern "C" int npc_has_trap(void);
 extern "C" int npc_get_trap_code(void);
 extern "C" int npc_get_trap_pc(void);
+extern "C" int npc_trap_is_illegal(void);
 extern "C" void npc_clear_trap(void);
 
 static Vtop* top = nullptr;
@@ -29,6 +30,7 @@ static Vtop* top = nullptr;
 struct SimArgs {
     const char *hex_path = nullptr;
     const char *elf_path = nullptr;
+    bool wave_enabled = false;
 };
 
 struct SimState {
@@ -50,13 +52,17 @@ static bool parse_args(int argc, char **argv, SimArgs *args) {
             args->elf_path = argv[i] + 6;
             continue;
         }
+        if (strcmp(argv[i], "--wave") == 0 || strcmp(argv[i], "--trace") == 0) {
+            args->wave_enabled = true;
+            continue;
+        }
         if (!args->hex_path && argv[i][0] != '-') {
             args->hex_path = argv[i];
         }
     }
 
     if (!args->hex_path) {
-        std::cerr << "Usage: " << argv[0] << " program.hex [--elf program.elf]\n";
+        std::cerr << "Usage: " << argv[0] << " program.hex [--elf program.elf] [--wave]\n";
         return false;
     }
     return true;
@@ -170,7 +176,14 @@ static bool handle_trap(SimState *sim) {
 
     int trap_pc = npc_get_trap_pc();
     int trap_code = npc_get_trap_code();
-    if (sim->dut->regs_out[10] == 0) {
+    if (npc_trap_is_illegal()) {
+
+        printf("npc: ILLEGAL INSTRUCTION at pc = 0x%08x\n", trap_pc);
+        dump_regs();
+        printf("iringbuf:\n");
+        iringbuf_print(stdout, trap_pc);
+        sim->exit_code = 1;
+    } else if (sim->dut->regs_out[10] == 0) {
         printf("HIT GOOD TRAP at pc = 0x%08x\n", trap_pc);
         sim->exit_code = 0;
     } else {
@@ -182,7 +195,7 @@ static bool handle_trap(SimState *sim) {
         dump_regs();
         printf("iringbuf:\n");
         iringbuf_print(stdout, trap_pc);
-        sim->exit_code = sim->dut->regs_out[10] ? sim->dut->regs_out[10] : 1;
+        sim->exit_code = sim->dut->regs_out[10];
     }
 
     npc_clear_trap();
@@ -242,7 +255,10 @@ int main(int argc, char **argv) {
     top = sim.dut;
 
     init_difftest();
-    init_wave(&sim);
+
+    if (args.wave_enabled || getenv("WAVE")) {
+        init_wave(&sim);
+    }
     reset_dut(&sim);
     run_simulation(&sim);
     close_sim(&sim);

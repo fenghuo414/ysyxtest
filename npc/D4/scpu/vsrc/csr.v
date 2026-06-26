@@ -2,15 +2,14 @@ module csr (
     input         clk,
     input         rst,
     input  [5:0]  optype,
-    input  [11:0] csr_addr,   // imm[11:0]，CSR 地址
-    input  [31:0] rs1_data,   // rd1，用于 csrrs/csrrw 写入
-    input  [31:0] pc,         // 用于 ecall 保存 mepc
+    input  [11:0] csr_addr,  
+    input  [31:0] rs1_data,   
+    input  [31:0] pc,         
 
-    output reg [31:0] csr_rdata,   // 组合读，旧值写入 rd
-    output reg        trap_en,     // ecall / mret 触发
-    output reg [31:0] trap_pc,     // ecall→mtvec，mret→mepc
+    output reg [31:0] csr_rdata,   
+    output reg        trap_en,   
+    output reg [31:0] trap_pc,    
 
-    // difftest 用
     output reg [31:0] csr_mstatus,
     output reg [31:0] csr_mepc,
     output reg [31:0] csr_mcause,

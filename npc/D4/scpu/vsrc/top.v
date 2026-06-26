@@ -44,12 +44,12 @@ wire [4:0]  rs2;
 wire [3:0]  rmask;
 wire [31:0] rd2;
 
-// CSR 模块信号
+
 wire [31:0] csr_rdata;
 wire        trap_en;
 wire [31:0] trap_pc;
 
-// ─── PC ───────────────────────────────────────────────────────
+
 pc pc0(
     .clk         (clk         ),
     .rst         (rst         ),
@@ -60,10 +60,9 @@ pc pc0(
     .trap_pc     (trap_pc     )
 );
 
-// ─── 取指 ─────────────────────────────────────────────────────
+
 assign inst = rom_read(pc_wire);
 
-// ─── 译码 ─────────────────────────────────────────────────────
 decoder decode0(
     .inst  (inst  ),
     .optype(optype),
@@ -74,7 +73,7 @@ decoder decode0(
     .shamt (shamt )
 );
 
-// ─── 整数寄存器堆 ──────────────────────────────────────────────
+
 wire [4:0] rd;
 wire branch_taken;
 
@@ -91,7 +90,6 @@ regfile regfile0(
     .regs_out(regs_out)
 );
 
-// ─── ALU ──────────────────────────────────────────────────────
 alu alu0(
     .clk         (clk         ),
     .rst         (rst         ),
@@ -116,7 +114,7 @@ alu alu0(
     .csr_rdata   (csr_rdata   )
 );
 
-// ─── CSR ──────────────────────────────────────────────────────
+
 csr csr0(
     .clk         (clk          ),
     .rst         (rst          ),
@@ -135,7 +133,6 @@ csr csr0(
     .csr_mcycleh (csr_mcycleh  )
 );
 
-// ─── 内存 ─────────────────────────────────────────────────────
 memory memory0(
     .clk  (clk   ),
     .valid(valid  ),
@@ -147,7 +144,7 @@ memory memory0(
     .rdata(rdata  )
 );
 
-// ─── difftest 内存提交信号（延迟一拍） ─────────────────────────
+
 always @(posedge clk or posedge rst) begin
     if (rst) begin
         mcommit_valid <= 1'b0;
