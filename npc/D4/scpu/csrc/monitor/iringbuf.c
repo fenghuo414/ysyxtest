@@ -41,11 +41,6 @@ void iringbuf_push(uint32_t pc, uint32_t inst) {
 }
 
 void iringbuf_print(FILE *fp, uint32_t highlight_pc) {
-  static int printed = 0;
-  if (printed) {
-    return;
-  }
-  printed = 1;
   if (!fp) fp = stdout;
   if (!irb || irb_count == 0) {
     fprintf(fp, "<iringbuf empty>\n");

@@ -137,14 +137,13 @@ csr csr0(
 
 // ─── 内存 ─────────────────────────────────────────────────────
 memory memory0(
-    .clk  (clk     ),
-    .valid(valid   ),
-    .wen  (wen     ),
-    .addr (addr    ),
-    .wdata(wdata   ),
-    .wmask(wmask   ),
-    .pc   (pc_wire ),
-    .rdata(rdata   )
+    .clk  (clk   ),
+    .valid(valid  ),
+    .wen  (wen    ),
+    .addr (addr   ),
+    .wdata(wdata  ),
+    .wmask(wmask  ),
+    .rdata(rdata  )
 );
 
 // ─── difftest 内存提交信号（延迟一拍） ─────────────────────────

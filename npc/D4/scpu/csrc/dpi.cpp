@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include "monitor/iringbuf.h"
 
 static int g_trap_hit = 0;
 static int g_trap_code = 0;
@@ -13,8 +14,11 @@ extern "C" void npc_trap(int code,int pc) {
     printf("\n===== NPC HALT =====\n");
     printf("Halt code = %d\n", code);
     printf("pc = 0x%08x\n", pc);
-  
     printf("===================\n");
+    if (code != 0) {
+        fprintf(stderr, "iringbuf:\n");
+        iringbuf_print(stderr, (uint32_t)pc);
+    }
 }
 
 extern "C" int npc_has_trap(void) {

@@ -4,7 +4,6 @@
 #include <ctime>
 #include <sys/time.h>
 #include "../device/device.h"
-#include "../monitor/iringbuf.h"
 
 extern "C" void difftest_set_skip_ref(void);
 
@@ -20,7 +19,7 @@ extern "C" uint32_t get_mem_top() {
     return MEM_BASE + RAM_SIZE;
 }
 
-extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
+extern "C" uint32_t pmem_read(uint32_t raddr) {
 
     const uint32_t SERIAL_ADDR = 0x10000000u;
     const uint32_t RTC_ADDR_LO = 0x10000004u; 
@@ -36,9 +35,8 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint32_t pc) {
         return device_timer_read(aligned);
     }
     if(raddr < MEM_BASE || raddr + 3 >= MEM_BASE + RAM_SIZE) {
-        printf("[PMEM READ OUT OF RANGE] raddr=0x%x, pc=0x%x\n", raddr, pc);
-        iringbuf_print(stderr, pc);
-        return 0x00100073; 
+        printf("[PMEM READ OUT OF RANGE] raddr=0x%x\n", raddr);
+        return 0x00100073;  // ebreak，触发 npc_trap 后由 dpi.cpp 统一打印 iringbuf
     }
     uint32_t offset = raddr - MEM_BASE;
     uint32_t val = pmem[offset] | (pmem[offset+1]<<8) | (pmem[offset+2]<<16) | (pmem[offset+3]<<24);
@@ -57,9 +55,8 @@ extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask) {
     }
 
     if(waddr < MEM_BASE || waddr + 3 >= MEM_BASE + RAM_SIZE) {
-         printf("[PMEM WRITE OUT OF RANGE] waddr=0x%x wdata=0x%x wmask=0x%x\n",
-             waddr, wdata, (int)wmask);
-         iringbuf_print(stderr, 0);
+        printf("[PMEM WRITE OUT OF RANGE] waddr=0x%x wdata=0x%x wmask=0x%x\n",
+               waddr, wdata, (int)wmask);
         return;
     }
     uint32_t offset = waddr - MEM_BASE;
