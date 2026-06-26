@@ -19,11 +19,19 @@ extern "C" uint32_t get_mem_top() {
     return MEM_BASE + RAM_SIZE;
 }
 
-extern "C" uint32_t pmem_read(uint32_t raddr) {
+// 根据字节使能 mask（约定从 bit0 开始连续置位：0001/0011/1111）算出本次访问的实际宽度。
+// mask 为 0（没有传宽度信息的旧调用方）时退化为按整字(4字节)处理，保持向后兼容。
+static inline int mask_width(uint8_t m) {
+    for (int i = 3; i >= 0; i--)
+        if (m & (1u << i)) return i + 1;
+    return 0;
+}
+
+extern "C" uint32_t pmem_read(uint32_t raddr, uint8_t rmask) {
 
     const uint32_t SERIAL_ADDR = 0x10000000u;
-    const uint32_t RTC_ADDR_LO = 0x10000004u; 
-    const uint32_t RTC_ADDR_HI = 0x10000008u; 
+    const uint32_t RTC_ADDR_LO = 0x10000004u;
+    const uint32_t RTC_ADDR_HI = 0x10000008u;
 
     uint32_t aligned = raddr & ~0x3u;
     if (aligned == SERIAL_ADDR) {
@@ -34,12 +42,21 @@ extern "C" uint32_t pmem_read(uint32_t raddr) {
         difftest_set_skip_ref();
         return device_timer_read(aligned);
     }
-    if(raddr < MEM_BASE || raddr + 3 >= MEM_BASE + RAM_SIZE) {
-        printf("[PMEM READ OUT OF RANGE] raddr=0x%x\n", raddr);
+
+    int width = mask_width(rmask);
+    if (width == 0) width = 4;
+
+    // 按实际访问宽度（1/2/4字节）判断越界，而不是固定按 4 字节校验：
+    // 否则 lbu/lh 落在有效内存最后 1~3 个字节时会被误判越界，
+    // 并且原来无条件读 offset..offset+3 在越界时还会真的读出 pmem 数组之外。
+    if (raddr < MEM_BASE || raddr + (uint32_t)(width - 1) >= MEM_BASE + RAM_SIZE) {
+        printf("[PMEM READ OUT OF RANGE] raddr=0x%x width=%d\n", raddr, width);
         return 0x00100073;  // ebreak，触发 npc_trap 后由 dpi.cpp 统一打印 iringbuf
     }
     uint32_t offset = raddr - MEM_BASE;
-    uint32_t val = pmem[offset] | (pmem[offset+1]<<8) | (pmem[offset+2]<<16) | (pmem[offset+3]<<24);
+    uint32_t val = 0;
+    for (int i = 0; i < width; i++)
+        val |= ((uint32_t)pmem[offset + i]) << (8 * i);
     return val;
 }
 
@@ -54,7 +71,10 @@ extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask) {
         return;
     }
 
-    if(waddr < MEM_BASE || waddr + 3 >= MEM_BASE + RAM_SIZE) {
+    int width = mask_width(wmask);
+    if (width == 0) width = 4;
+
+    if (waddr < MEM_BASE || waddr + (uint32_t)(width - 1) >= MEM_BASE + RAM_SIZE) {
         printf("[PMEM WRITE OUT OF RANGE] waddr=0x%x wdata=0x%x wmask=0x%x\n",
                waddr, wdata, (int)wmask);
         return;

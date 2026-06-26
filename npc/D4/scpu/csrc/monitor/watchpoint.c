@@ -9,7 +9,7 @@ extern "C" {
 
 extern unsigned int npc_get_pc(void);
 extern uint32_t npc_get_reg(int idx);
-extern uint32_t pmem_read(uint32_t raddr, uint32_t pc);
+extern uint32_t pmem_read(uint32_t raddr, uint8_t rmask);
 extern void sdb_set_enabled(int v);
 extern void sdb_poll(void);
 
@@ -81,7 +81,7 @@ static uint32_t eval_primary(const char *s, int *success) {
         uint32_t addr = 0;
         if (parse_uint32(buf + 1, &addr)) {
             *success = 1;
-            return pmem_read(addr, npc_get_pc());
+            return pmem_read(addr, 0xF);  // 整字读，用满 mask
         }
     }
     uint32_t val = 0;

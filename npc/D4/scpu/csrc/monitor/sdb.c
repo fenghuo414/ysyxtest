@@ -30,7 +30,7 @@ extern void *new_wp_for_expr(const char *e);
 
 extern unsigned int npc_get_pc(void);
 extern uint32_t npc_get_reg(int idx);
-extern uint32_t pmem_read(uint32_t raddr, uint32_t pc);
+extern uint32_t pmem_read(uint32_t raddr, uint8_t rmask);
 extern uint32_t rom_read(uint32_t pc);
 
 void sdb_set_enabled(int v) {
@@ -253,7 +253,7 @@ void sdb_poll(void) {
       unsigned int addr = 0;
       if (sscanf(buf, "x %d %x", &cnt, &addr) >= 2) {
         for (int i = 0; i < cnt; i++) {
-          uint32_t v = pmem_read(addr + i * 4, npc_get_pc());
+          uint32_t v = pmem_read(addr + i * 4, 0xF);  // 整字读，用满 mask
           printf("0x%08x: 0x%08x\n", addr + i * 4, v);
         }
       } else {

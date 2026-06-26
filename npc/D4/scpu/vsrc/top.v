@@ -143,6 +143,7 @@ memory memory0(
     .addr (addr   ),
     .wdata(wdata  ),
     .wmask(wmask  ),
+    .rmask(rmask  ),
     .rdata(rdata  )
 );
 
