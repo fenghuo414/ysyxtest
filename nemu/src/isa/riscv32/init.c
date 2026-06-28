@@ -32,7 +32,7 @@ static void restart() {
   cpu.pc = RESET_VECTOR;
 
   cpu.gpr[0] = 0;
-  cpu.csr_mstatus = 0x1800; 
+ // cpu.csr_mstatus = 0x1800; 
 }
 
 void init_isa() {
