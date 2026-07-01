@@ -9,11 +9,8 @@ Context* __am_irq_handle(Context *c) {
     Event ev = {0};
     switch (c->mcause) {
       case 11:
-#ifdef __riscv_e
+
   if ((intptr_t)c->gpr[15] == -1) ev.event = EVENT_YIELD;
-#else
-  if ((intptr_t)c->gpr[17] == -1) ev.event = EVENT_YIELD;
-#endif
   else ev.event = EVENT_SYSCALL;
   c->mepc += 4;
   break;
