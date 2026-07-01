@@ -40,14 +40,10 @@ bool cte_init(Context*(*handler)(Event, Context*)) {
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   Context *ctx = (Context *)((char *)kstack.end - sizeof(Context));
   memset(ctx, 0, sizeof(Context));
-
   ctx->gpr[2] = (uintptr_t)kstack.end;
-
   ctx->gpr[10] = (uintptr_t)arg;
-
   ctx->mepc = (uintptr_t)entry;
   ctx->mstatus = 0x1800;
-
   return ctx;
 }
 
