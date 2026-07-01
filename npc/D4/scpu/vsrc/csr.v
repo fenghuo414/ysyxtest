@@ -18,7 +18,6 @@ module csr (
     output reg [31:0] csr_mcycleh
 );
 
-// ─── 组合读（返回旧值，供 rd 写回） ───────────────────────────
 always @(*) begin
     case (csr_addr)
         12'hF11: csr_rdata = 32'b0;         // mvendorid
@@ -35,7 +34,6 @@ always @(*) begin
     endcase
 end
 
-// ─── trap 目标（组合，供 pc 模块使用） ────────────────────────
 always @(*) begin
     trap_en = 1'b0;
     trap_pc = 32'b0;
