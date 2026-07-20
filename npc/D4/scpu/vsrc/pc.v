@@ -1,10 +1,10 @@
 module pc(
     input clk,
     input rst,
-    input [31:0] return1,     // jal / jalr / branch 目标
+    input [31:0] return1,  
     input        branch_taken,
-    input        trap_en,     // ecall / mret，优先级最高
-    input [31:0] trap_pc,     // ecall→mtvec，mret→mepc
+    input        trap_en,    
+    input [31:0] trap_pc,    
     output reg [31:0] pc
 );
 

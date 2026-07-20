@@ -20,10 +20,10 @@ module csr (
 
 always @(*) begin
     case (csr_addr)
-        12'hF11: csr_rdata = 32'b0;         // mvendorid
-        12'hF12: csr_rdata = 32'b0;         // marchid
-        12'hF13: csr_rdata = 32'b0;         // mimpid
-        12'hF14: csr_rdata = 32'b0;         // mhartid
+        12'hF11: csr_rdata = 32'h79737978;        
+        12'hF12: csr_rdata = 32'h018ce1b2;       
+        12'hF13: csr_rdata = 32'b0;         
+        12'hF14: csr_rdata = 32'b0;        
         12'h300: csr_rdata = csr_mstatus;
         12'h341: csr_rdata = csr_mepc;
         12'h342: csr_rdata = csr_mcause;
@@ -38,15 +38,14 @@ always @(*) begin
     trap_en = 1'b0;
     trap_pc = 32'b0;
     case (optype)
-        6'b101001: begin trap_en = 1'b1; trap_pc = csr_mtvec; end  // ecall
-        6'b101010: begin trap_en = 1'b1; trap_pc = csr_mepc;  end  // mret
+        6'b101001: begin trap_en = 1'b1; trap_pc = csr_mtvec; end  
+        6'b101010: begin trap_en = 1'b1; trap_pc = csr_mepc;  end  
     endcase
 end
 
-// ─── 时序写 ───────────────────────────────────────────────────
 always @(posedge clk or posedge rst) begin
     if (rst) begin
-        csr_mstatus <= 32'h00001800;  // MPP=11 (M-mode), per RISC-V privileged spec
+        csr_mstatus <= 32'h00001800;  
         csr_mepc    <= 32'b0;
         csr_mcause  <= 32'b0;
         csr_mtvec   <= 32'b0;
@@ -54,7 +53,7 @@ always @(posedge clk or posedge rst) begin
         csr_mcycleh <= 32'b0;
     end else begin
         case (optype)
-            6'b100111: begin // csrrs：CSR |= rs1（rs1==x0 时只读不写）
+            6'b100111: begin 
                 if (rs1_data != 32'b0) begin
                     case (csr_addr)
                         12'h300: csr_mstatus <= csr_mstatus | rs1_data;
@@ -64,7 +63,7 @@ always @(posedge clk or posedge rst) begin
                     endcase
                 end
             end
-            6'b101000: begin // csrrw：CSR = rs1
+            6'b101000: begin 
                 case (csr_addr)
                     12'h300: csr_mstatus <= rs1_data;
                     12'h341: csr_mepc    <= rs1_data;
@@ -72,13 +71,13 @@ always @(posedge clk or posedge rst) begin
                     12'h305: csr_mtvec   <= rs1_data;
                 endcase
             end
-            6'b101001: begin // ecall
+            6'b101001: begin 
                 csr_mepc   <= pc;
-                csr_mcause <= 32'd11;  // environment call from M-mode
+                csr_mcause <= 32'd11;  
             end
         endcase
 
-        // mcycle 计数器每周期 +1
+        
         {csr_mcycleh, csr_mcycle} <= {csr_mcycleh, csr_mcycle} + 64'd1;
     end
 end

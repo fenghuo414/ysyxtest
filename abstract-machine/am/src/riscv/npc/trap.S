@@ -55,7 +55,6 @@ __am_asm_trap:
   mv a0, sp
   call __am_irq_handle
 
-      /* switch stack to the returned context pointer */
       mv sp, a0
 
   LOAD t1, OFFSET_STATUS(sp)

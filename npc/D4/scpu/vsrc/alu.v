@@ -246,11 +246,6 @@ always @(*) begin
             we = 1'b1;
         end
 
-
-
-
-
-
         default: begin
             data = 32'b0;
         end

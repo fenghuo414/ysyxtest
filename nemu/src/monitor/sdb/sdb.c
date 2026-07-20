@@ -6,7 +6,7 @@
 #include "sdb.h"
 
 #ifdef CONFIG_WATCHPOINT
-// 声明监视点相关函数
+
 void check_watchpoints();
 WP* new_wp_for_expr(const char *e);
 void delete_wp(int no);
