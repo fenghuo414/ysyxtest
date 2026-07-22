@@ -57,69 +57,68 @@ static void ftrace_build_indent(char *buf, size_t buf_size) {
 
 static void ftrace_load_symbols(const uint8_t *data, size_t size) {
   const Elf_Ehdr *eh = (const Elf_Ehdr *)data;
-  Assert(size >= sizeof(*eh), "ELF file too small");
-
-  const uint8_t *ident = eh->e_ident;
-  Assert(ident[EI_MAG0] == ELFMAG0 && ident[EI_MAG1] == ELFMAG1 &&
-         ident[EI_MAG2] == ELFMAG2 && ident[EI_MAG3] == ELFMAG3,
-         "Invalid ELF magic");
-
+  Assert(size >= sizeof(Elf_Ehdr), "ELF file too small");
+  Assert(
+    eh->e_ident[EI_MAG0] == ELFMAG0 &&
+    eh->e_ident[EI_MAG1] == ELFMAG1 &&
+    eh->e_ident[EI_MAG2] == ELFMAG2 &&
+    eh->e_ident[EI_MAG3] == ELFMAG3,
+    "Invalid ELF file"
+  );
 #ifdef CONFIG_ISA64
-  Assert(ident[EI_CLASS] == ELFCLASS64, "Expected ELF64");
+  Assert(eh->e_ident[EI_CLASS] == ELFCLASS64, "Expected ELF64");
 #else
-  Assert(ident[EI_CLASS] == ELFCLASS32, "Expected ELF32");
+  Assert(eh->e_ident[EI_CLASS] == ELFCLASS32, "Expected ELF32");
 #endif
-
-  Assert(eh->e_shoff != 0 && eh->e_shentsize != 0 && eh->e_shnum != 0,
-         "Missing section headers");
-  Assert(eh->e_shoff + (size_t)eh->e_shnum * eh->e_shentsize <= size,
-         "Section headers out of range");
-
-  const Elf_Shdr *shdrs = (const Elf_Shdr *)(data + eh->e_shoff);
+  const Elf_Shdr *shdrs =
+      (const Elf_Shdr *)(data + eh->e_shoff);
   const Elf_Shdr *symtab = NULL;
   const Elf_Shdr *strtab = NULL;
-
+  /* 找到符号表 */
   for (int i = 0; i < eh->e_shnum; i++) {
     if (shdrs[i].sh_type == SHT_SYMTAB) {
       symtab = &shdrs[i];
-      if (symtab->sh_link < eh->e_shnum) {
-        strtab = &shdrs[symtab->sh_link];
-      }
+      strtab = &shdrs[symtab->sh_link];
       break;
     }
   }
-
   if (symtab == NULL || strtab == NULL) {
     Log("No symbol table found, ftrace disabled");
     return;
   }
-
-  Assert(symtab->sh_offset + symtab->sh_size <= size, "Symtab out of range");
-  Assert(strtab->sh_offset + strtab->sh_size <= size, "Strtab out of range");
-
-  const Elf_Sym *syms = (const Elf_Sym *)(data + symtab->sh_offset);
+  const Elf_Sym *syms =(const Elf_Sym *)(data + symtab->sh_offset);
   const char *strs = (const char *)(data + strtab->sh_offset);
-  size_t sym_count = symtab->sh_size / sizeof(Elf_Sym);
+  size_t sym_count =symtab->sh_size / sizeof(Elf_Sym);
+  ftrace_syms =(FtraceSym *)malloc(sym_count * sizeof(FtraceSym));
 
-  ftrace_syms = (FtraceSym *)malloc(sym_count * sizeof(FtraceSym));
   Assert(ftrace_syms != NULL, "Failed to allocate ftrace symbols");
+
+  ftrace_sym_count = 0;
 
   for (size_t i = 0; i < sym_count; i++) {
     const Elf_Sym *s = &syms[i];
+
     if (ELF_ST_TYPE(s->st_info) != STT_FUNC) {
       continue;
     }
-    if (s->st_size == 0 || s->st_value == 0) {
+
+    if (s->st_value == 0 || s->st_size == 0) {
       continue;
     }
-    const char *name = (s->st_name < strtab->sh_size) ? (strs + s->st_name) : "";
-    ftrace_syms[ftrace_sym_count].addr = (vaddr_t)s->st_value;
-    ftrace_syms[ftrace_sym_count].size = (uint32_t)s->st_size;
-    ftrace_syms[ftrace_sym_count].name = name;
+
+    if (s->st_name >= strtab->sh_size) {
+      continue;
+    }
+
+    ftrace_syms[ftrace_sym_count].addr =(vaddr_t)s->st_value;
+
+    ftrace_syms[ftrace_sym_count].size =(uint32_t)s->st_size;
+    ftrace_syms[ftrace_sym_count].name =
+        strs + s->st_name;
     ftrace_sym_count++;
   }
-
-  Log("Ftrace loaded %zu symbols", ftrace_sym_count);
+  Log("Ftrace loaded %zu symbols",
+      ftrace_sym_count);
 }
 
 static const char *ftrace_lookup(vaddr_t addr) {
@@ -154,7 +153,7 @@ void init_ftrace(const char *elf_file) {
 }
 
 void ftrace_call(vaddr_t pc, vaddr_t target) {
-  if (!FTRACE_COND || ftrace_sym_count == 0) {
+  if ( ftrace_sym_count == 0) {
     return;
   }
   char indent[64];
@@ -165,7 +164,7 @@ void ftrace_call(vaddr_t pc, vaddr_t target) {
 }
 
 void ftrace_ret(vaddr_t pc) {
-  if (!FTRACE_COND || ftrace_sym_count == 0) {
+  if ( ftrace_sym_count == 0) {
     return;
   }
   if (ftrace_depth > 0) {

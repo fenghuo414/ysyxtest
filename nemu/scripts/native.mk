@@ -27,28 +27,15 @@ $(BINARY):: compile_git
 override ARGS ?= --log=$(BUILD_DIR)/nemu-log.txt
 override ARGS += $(ARGS_DIFF)
 
-
-BATCH ?= 1
-ifeq ($(BATCH),1)
-override ARGS += -b
-endif
-
-
+# Command to execute NEMU
 IMG ?=
 NEMU_EXEC := $(BINARY) $(ARGS) $(IMG)
-
-override CFLAGS += -I$(NEMU_HOME)/include
 
 run-env: $(BINARY) $(DIFF_REF_SO)
 
 run: run-env
 	$(call git_commit, "run NEMU")
-	@if [ "$(BATCH)" = "0" ]; then \
-		$(BINARY) $(filter-out -b,$(ARGS)) $(IMG); \
-	else \
-		$(NEMU_EXEC); \
-	fi
-	
+	$(NEMU_EXEC)
 
 gdb: run-env
 	$(call git_commit, "gdb NEMU")
@@ -60,4 +47,4 @@ $(clean-tools):
 clean-tools: $(clean-tools)
 clean-all: clean distclean clean-tools
 
-.PHONY: run gdb sdb run-env clean-tools clean-all $(clean-tools)
+.PHONY: run gdb run-env clean-tools clean-all $(clean-tools)

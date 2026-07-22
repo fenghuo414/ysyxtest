@@ -107,8 +107,9 @@ static void execute(uint64_t n) {
 
 #ifdef CONFIG_WATCHPOINT
     check_watchpoints();
-    if (nemu_state.state != NEMU_RUNNING) break;
+
 #endif
+    if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
   }
 }

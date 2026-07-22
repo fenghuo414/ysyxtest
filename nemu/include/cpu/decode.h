@@ -21,6 +21,7 @@
 typedef struct Decode {
   vaddr_t pc;
   vaddr_t snpc; 
+
   vaddr_t dnpc; 
   ISADecodeInfo isa;
   IFDEF(CONFIG_ITRACE, char logbuf[128]);
@@ -28,8 +29,7 @@ typedef struct Decode {
 
 // --- pattern matching mechanism ---
 __attribute__((always_inline))
-static inline void pattern_decode(const char *str, int len,
-    uint64_t *key, uint64_t *mask, uint64_t *shift) {
+static inline void pattern_decode(const char *str, int len,uint64_t *key, uint64_t *mask, uint64_t *shift) {
   uint64_t __key = 0, __mask = 0, __shift = 0;
 #define macro(i) \
   if ((i) >= len) goto finish; \
@@ -98,5 +98,13 @@ finish:
 
 #define INSTPAT_START(name) { const void * __instpat_end = &&concat(__instpat_end_, name);
 #define INSTPAT_END(name)   concat(__instpat_end_, name): ; }
+
+
+
+
+
+
+
+
 
 #endif
