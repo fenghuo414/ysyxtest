@@ -20,6 +20,7 @@
 
 #ifndef CONFIG_TARGET_AM
 #include <SDL2/SDL.h>
+#include <device/sdl.h>
 
 // Note that this is not the standard
 #define NEMU_KEYS(f) \
@@ -89,7 +90,6 @@ static void i8042_data_io_handler(uint32_t offset, int len, bool is_write) {
 }
 
 void init_i8042() {
-
   i8042_data_port_base = (uint32_t *)new_space(4);
   i8042_data_port_base[0] = NEMU_KEY_NONE;
 #ifdef CONFIG_HAS_PORT_IO
@@ -97,5 +97,13 @@ void init_i8042() {
 #else
   add_mmio_map("keyboard", CONFIG_I8042_DATA_MMIO, i8042_data_port_base, 4, i8042_data_io_handler);
 #endif
-  IFNDEF(CONFIG_TARGET_AM, init_keymap());
+
+#ifndef CONFIG_TARGET_AM
+  init_keymap();
+
+#ifndef CONFIG_VGA_SHOW_SCREEN
+  sdl_ensure_window(200, 200, "快,点这里");
+#endif
+
+#endif
 }
