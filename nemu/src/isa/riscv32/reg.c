@@ -29,14 +29,11 @@ void isa_reg_display() {
     printf("%-4s = 0x%08x\n", regs[i], cpu.gpr[i]);
   }
 }
-
 word_t isa_reg_str2val(const char *s, bool *success) {
-
     if (strcmp(s, "pc") == 0) { 
         *success = true; 
         return cpu.pc;
     }
-
     int gpr_num = MUXDEF(CONFIG_RVE, 16, 32);
     for (int i = 0; i < gpr_num; i++) {
       if (strcmp(s, regs[i]) == 0) {
@@ -44,8 +41,7 @@ word_t isa_reg_str2val(const char *s, bool *success) {
         return cpu.gpr[i];
       }
     }
-
-   
+  
     for (int i = 0; i < gpr_num; i++) {
       char xname[4];
       sprintf(xname, "x%d", i);
@@ -54,8 +50,6 @@ word_t isa_reg_str2val(const char *s, bool *success) {
         return cpu.gpr[i];
       }
     }
-
-
     *success = false;
     return 0;
 }

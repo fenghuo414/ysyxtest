@@ -70,11 +70,9 @@ static void ftrace_load_symbols(const uint8_t *data, size_t size) {
 #else
   Assert(eh->e_ident[EI_CLASS] == ELFCLASS32, "Expected ELF32");
 #endif
-  const Elf_Shdr *shdrs =
-      (const Elf_Shdr *)(data + eh->e_shoff);
+  const Elf_Shdr *shdrs =(const Elf_Shdr *)(data + eh->e_shoff);
   const Elf_Shdr *symtab = NULL;
   const Elf_Shdr *strtab = NULL;
-  /* 找到符号表 */
   for (int i = 0; i < eh->e_shnum; i++) {
     if (shdrs[i].sh_type == SHT_SYMTAB) {
       symtab = &shdrs[i];
@@ -111,14 +109,11 @@ static void ftrace_load_symbols(const uint8_t *data, size_t size) {
     }
 
     ftrace_syms[ftrace_sym_count].addr =(vaddr_t)s->st_value;
-
     ftrace_syms[ftrace_sym_count].size =(uint32_t)s->st_size;
-    ftrace_syms[ftrace_sym_count].name =
-        strs + s->st_name;
+    ftrace_syms[ftrace_sym_count].name =strs + s->st_name;
     ftrace_sym_count++;
   }
-  Log("Ftrace loaded %zu symbols",
-      ftrace_sym_count);
+  Log("Ftrace loaded %zu symbols",ftrace_sym_count);
 }
 
 static const char *ftrace_lookup(vaddr_t addr) {
