@@ -32,7 +32,6 @@ static uint32_t *audio_base = NULL;
 static uint32_t sbuf_size = 0;
 static uint32_t sbuf_count = 0;
 static uint32_t sbuf_rpos = 0;
-static uint32_t sbuf_wpos = 0;
 static SDL_mutex *audio_mutex = NULL;
 
 static void audio_lock() {
@@ -48,10 +47,6 @@ static void audio_unlock() {
 }
 
 static void audio_play(void *userdata, uint8_t *stream, int len) {
-  if (sbuf_size == 0) {
-    memset(stream, 0, len);
-    return;
-  }
   int nread = 0;
   audio_lock();
   if (sbuf_count < (uint32_t)len) {
@@ -59,7 +54,6 @@ static void audio_play(void *userdata, uint8_t *stream, int len) {
   } else {
     nread = len;
   }
-
   for (int i = 0; i < nread; i++) {
     stream[i] = sbuf[sbuf_rpos];
     sbuf_rpos = (sbuf_rpos + 1) % sbuf_size;
@@ -73,7 +67,14 @@ static void audio_play(void *userdata, uint8_t *stream, int len) {
   }
 }
 
-static void audio_init_sdl() {
+
+
+static void audio_io_handler(uint32_t offset, int len, bool is_write) {
+  if (!is_write) {
+    return;
+  }
+  uint32_t reg = offset / sizeof(uint32_t);
+  if (reg == reg_init) {
   SDL_AudioSpec s = {};
   s.freq = audio_base[reg_freq];
   s.format = AUDIO_S16SYS;
@@ -81,30 +82,16 @@ static void audio_init_sdl() {
   s.samples = audio_base[reg_samples];
   s.callback = audio_play;
   s.userdata = NULL;
-
   sbuf_count = 0;
   sbuf_rpos = 0;
-  sbuf_wpos = 0;
   audio_base[reg_count] = 0;
-
   if (audio_mutex == NULL) {
     audio_mutex = SDL_CreateMutex();
   }
-
   if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) {
     SDL_OpenAudio(&s, NULL);
     SDL_PauseAudio(0);
   }
-}
-
-static void audio_io_handler(uint32_t offset, int len, bool is_write) {
-  if (!is_write) {
-    return;
-  }
-
-  uint32_t reg = offset / sizeof(uint32_t);
-  if (reg == reg_init) {
-    audio_init_sdl();
   }
 }
 
@@ -112,14 +99,7 @@ static void audio_sbuf_io_handler(uint32_t offset, int len, bool is_write) {
   if (!is_write) {
     return;
   }
-
   audio_lock();
-  if (sbuf_size == 0) {
-    audio_unlock();
-    return;
-  }
-
-  sbuf_wpos = (offset + len) % sbuf_size;
   if (sbuf_count + (uint32_t)len > sbuf_size) {
     sbuf_count = sbuf_size;
   } else {

@@ -104,6 +104,5 @@ void init_i8042() {
 #ifndef CONFIG_VGA_SHOW_SCREEN
   sdl_ensure_window(200, 200, "快,点这里");
 #endif
-
 #endif
 }
