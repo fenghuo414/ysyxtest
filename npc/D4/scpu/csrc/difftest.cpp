@@ -36,7 +36,7 @@ extern "C" size_t rom_image_size(void);
 static void npc_memcpy_from_pmem(uint32_t addr, void *buf, size_t n) {
   uint8_t *dst = (uint8_t *)buf;
   for (size_t i = 0; i < n; i += 4) {
-    uint32_t val = pmem_read(addr + (uint32_t)i, 0xF);  // 整字读，用满 mask
+    uint32_t val = pmem_read(addr + (uint32_t)i, 0xF); 
     size_t remain = n - i;
     size_t copy = remain < 4 ? remain : 4;
     memcpy(dst + i, &val, copy);

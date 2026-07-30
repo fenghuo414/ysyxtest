@@ -7,7 +7,6 @@ static uint64_t cached_us = 0;
 void device_timer_tick(void) {
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
-
     cached_us =
         (uint64_t)ts.tv_sec * 1000000ULL +
         (uint64_t)ts.tv_nsec / 1000ULL;

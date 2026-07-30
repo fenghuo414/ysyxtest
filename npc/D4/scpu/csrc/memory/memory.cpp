@@ -46,7 +46,7 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint8_t rmask) {
 
     if (raddr < MEM_BASE || raddr + (uint32_t)(width - 1) >= MEM_BASE + RAM_SIZE) {
         printf("[PMEM READ OUT OF RANGE] raddr=0x%x width=%d\n", raddr, width);
-        return 0x00100073;  // ebreak，触发 npc_trap 后由 dpi.cpp 统一打印 iringbuf
+        return 0x00100073;  
     }
     uint32_t offset = raddr - MEM_BASE;
     uint32_t val = 0;
