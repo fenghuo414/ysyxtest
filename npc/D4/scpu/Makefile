@@ -2,6 +2,8 @@ TOPNAME := top
 BUILD_DIR := build
 .DEFAULT_GOAL := all
 
+# Infrastructure switches. Lowercase variables are convenient command-line
+# switches; uppercase variables can still override individual facilities.
 trace ?= 0
 difftest ?= 0
 batch ?= 0
@@ -16,6 +18,7 @@ ITRACE ?= $(TRACE)
 MTRACE ?= $(TRACE)
 FTRACE ?= $(TRACE)
 
+# Keep separately compiled objects for each infrastructure configuration.
 CONFIG_TAG := i$(ITRACE)-m$(MTRACE)-f$(FTRACE)-d$(DIFFTEST)
 OBJ_DIR := $(BUILD_DIR)/obj_dir-$(CONFIG_TAG)
 BIN := $(OBJ_DIR)/V$(TOPNAME)
@@ -28,6 +31,7 @@ VERILATOR_FLAGS := -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC \
 VSRC := $(shell find vsrc -name "*.v")
 CSRC := $(shell find csrc -name "*.cpp")
 CSRC_C := $(shell find csrc -name "*.c")
+CSRC_H := $(shell find csrc -name "*.h") $(shell find csrc -name "*.hpp")
 TSRC := $(shell [ -d tool ] && find tool -name "*.c" || true)
 
 HEX ?= build/mem.hex
@@ -63,6 +67,11 @@ ifeq ($(DIFFTEST),1)
 CXXFLAGS += -DDIFFTEST
 LDFLAGS += -ldl
 DIFFTEST_ENV := env REF_SO="$(REF_SO)"
+ifneq ($(filter run,$(MAKECMDGOALS)),)
+ifeq ($(wildcard $(REF_SO)),)
+$(error DIFFTEST=1 but reference shared object was not found: $(REF_SO). Build the NEMU shared reference or set REF_SO=<path>)
+endif
+endif
 $(info DIFFTEST enabled: REF_SO=$(REF_SO))
 else
 DIFFTEST_ENV := env -u REF_SO
@@ -87,7 +96,9 @@ RUN_ARGS += $(NPC_ARGS)
 
 all: build
 
-build:
+build: $(BIN)
+
+$(BIN): $(VSRC) $(CSRC) $(CSRC_C) $(CSRC_H) $(TSRC) Makefile
 	$(VERILATOR) $(VERILATOR_FLAGS) \
 		--top-module $(TOPNAME) \
 		$(VSRC) $(CSRC) $(CSRC_C) $(TSRC) \
@@ -99,13 +110,6 @@ run: build
 		echo "NPC image not found: $(HEX)"; \
 		exit 1; \
 	fi
-ifeq ($(DIFFTEST),1)
-	@if [ ! -f "$(REF_SO)" ]; then \
-		echo "Difftest reference not found: $(REF_SO)"; \
-		echo "Build the NEMU shared reference or set REF_SO=<path>."; \
-		exit 1; \
-	fi
-endif
 	@echo "Run $(BIN) with HEX=$(HEX)"
 	@$(DIFFTEST_ENV) $(BIN) "$(HEX)" $(RUN_ARGS)
 

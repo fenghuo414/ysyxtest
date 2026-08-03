@@ -18,8 +18,7 @@
 
 word_t isa_raise_intr(word_t NO, vaddr_t epc) {
   IFDEF(CONFIG_ETRACE, if (ETRACE_COND) {
-    log_write_always("ETRACE: epc=" FMT_WORD " cause=" FMT_WORD " mtvec=" FMT_WORD "\n",
-      epc, NO, cpu.csr_mtvec);
+    log_write_always("ETRACE: epc=" FMT_WORD " cause=" FMT_WORD " mtvec=" FMT_WORD "\n",epc, NO, cpu.csr_mtvec);
   });
 
   cpu.csr_mepc = epc;
