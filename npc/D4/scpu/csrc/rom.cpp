@@ -1,15 +1,15 @@
 #include <cstdint>
+#include <cstddef>
+#include <cstdlib>
 #include <fstream>
-#include <vector>
 #include <iostream>
 #include <string>
 #include "monitor/iringbuf.h"
 
-
-static std::vector<uint32_t> rom_mem;
-
 static const uint32_t ROM_BASE = 0x80000000;
+static size_t image_size = 0;
 
+extern "C" uint32_t pmem_read(uint32_t raddr, uint8_t rmask);
 extern "C" void pmem_write(uint32_t waddr, uint32_t wdata, uint8_t wmask);
 
 static uint8_t hex2byte(const char* s) {
@@ -34,7 +34,7 @@ void init_rom(const char* filename) {
         exit(1);
     }
 
-    rom_mem.clear();
+    image_size = 0;
 
     std::string line;
     uint32_t upper_addr = 0; 
@@ -63,31 +63,22 @@ void init_rom(const char* filename) {
 
             pmem_write(full_addr, byte, 0x1);
 
-            uint32_t word_addr = (full_addr - ROM_BASE) >> 2;
-            uint32_t byte_offset = (full_addr - ROM_BASE) & 0x3;
-            if(word_addr >= rom_mem.size()) rom_mem.resize(word_addr+1);
-            uint32_t shift = byte_offset * 8;
-            rom_mem[word_addr] = (rom_mem[word_addr] & ~(0xffu << shift)) | (static_cast<uint32_t>(byte) << shift);
+            size_t loaded_end = static_cast<size_t>(full_addr - ROM_BASE) + 1u;
+            if(loaded_end > image_size) image_size = loaded_end;
         }
     }
 
     fin.close();
-    std::cout << "Loaded ROM: " << rom_mem.size() << " instructions" << std::endl;
+    image_size = (image_size + 3u) & ~static_cast<size_t>(3u);
+    std::cout << "Loaded image: " << image_size << " bytes" << std::endl;
 }
 
 extern "C" uint32_t rom_read(uint32_t pc) {
-    if(pc < ROM_BASE) return 0x00100073; 
-    uint32_t addr = (pc - ROM_BASE) >> 2;
-    if(addr < rom_mem.size()) {
-        uint32_t inst = rom_mem[addr];
-        iringbuf_push(pc, inst);
-        return inst;
-    }
-
-    iringbuf_push(pc, 0);
-    return 0x00100073;
+    uint32_t inst = pmem_read(pc, 0x0f);
+    iringbuf_push(pc, inst);
+    return inst;
 }
 
 extern "C" size_t rom_image_size(void) {
-    return rom_mem.size() * 4u;
+    return image_size;
 }

@@ -2,8 +2,6 @@ TOPNAME := top
 BUILD_DIR := build
 .DEFAULT_GOAL := all
 
-# Infrastructure switches. Lowercase variables are convenient command-line
-# switches; uppercase variables can still override individual facilities.
 trace ?= 0
 difftest ?= 0
 batch ?= 0
@@ -26,6 +24,7 @@ BIN := $(OBJ_DIR)/V$(TOPNAME)
 VERILATOR := verilator
 VERILATOR_FLAGS := -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC \
                    -Wno-WIDTHEXPAND -Wno-CASEINCOMPLETE \
+				   -Ivsrc \
                    --cc --exe --build --trace-fst -Mdir $(OBJ_DIR)
 
 VSRC := $(shell find vsrc -name "*.v")
@@ -67,11 +66,13 @@ ifeq ($(DIFFTEST),1)
 CXXFLAGS += -DDIFFTEST
 LDFLAGS += -ldl
 DIFFTEST_ENV := env REF_SO="$(REF_SO)"
+
 ifneq ($(filter run,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(REF_SO)),)
 $(error DIFFTEST=1 but reference shared object was not found: $(REF_SO). Build the NEMU shared reference or set REF_SO=<path>)
 endif
 endif
+
 $(info DIFFTEST enabled: REF_SO=$(REF_SO))
 else
 DIFFTEST_ENV := env -u REF_SO
@@ -98,7 +99,12 @@ all: build
 
 build: $(BIN)
 
-$(BIN): $(VSRC) $(CSRC) $(CSRC_C) $(CSRC_H) $(TSRC) Makefile
+
+$(OBJ_DIR):
+	@mkdir -p "$@"
+
+
+$(BIN): $(VSRC) $(CSRC) $(CSRC_C) $(CSRC_H) $(TSRC) Makefile | $(OBJ_DIR)
 	$(VERILATOR) $(VERILATOR_FLAGS) \
 		--top-module $(TOPNAME) \
 		$(VSRC) $(CSRC) $(CSRC_C) $(TSRC) \
