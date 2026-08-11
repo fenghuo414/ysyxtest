@@ -80,7 +80,7 @@ void *memmove(void *dst, const void *src, size_t n) {
         while (n--) {
             *--d = *--s;
         }
-    }
+    } 
     return dst;
 }
 

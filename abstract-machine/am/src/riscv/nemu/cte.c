@@ -9,8 +9,7 @@ static Context* (*user_handler)(Event, Context*) = NULL;
 Context* __am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
-    switch (c->mcause) {
-      case 0x8:  
+    switch (c->mcause) { 
       case 0xb:  
         c->mepc += 4;
         if ((intptr_t)c->GPR1 == -1) ev.event = EVENT_YIELD;
@@ -18,7 +17,6 @@ Context* __am_irq_handle(Context *c) {
         break;
       default: ev.event = EVENT_ERROR; break;
     }
-
     c = user_handler(ev, c);
     assert(c != NULL);
   }
@@ -40,7 +38,6 @@ bool cte_init(Context*(*handler)(Event, Context*)) {
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   Context *ctx = (Context *)((char *)kstack.end - sizeof(Context));
   memset(ctx, 0, sizeof(Context));
-  ctx->gpr[2] = (uintptr_t)kstack.end;
   ctx->gpr[10] = (uintptr_t)arg;
   ctx->mepc = (uintptr_t)entry;
   ctx->mstatus = 0x1800;

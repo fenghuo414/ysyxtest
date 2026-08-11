@@ -23,6 +23,12 @@ SRCS-$(CONFIG_HAS_AUDIO) += src/device/audio.c
 SRCS-$(CONFIG_HAS_DISK) += src/device/disk.c
 SRCS-$(CONFIG_HAS_SDCARD) += src/device/sdcard.c
 
+ifndef CONFIG_TARGET_AM
+ifneq ($(strip $(CONFIG_HAS_KEYBOARD) $(CONFIG_VGA_SHOW_SCREEN)),)
+SRCS-y += src/device/sdl.c
+endif
+endif
+
 SRCS-BLACKLIST-$(CONFIG_TARGET_AM) += src/device/alarm.c
 
 ifdef CONFIG_DEVICE

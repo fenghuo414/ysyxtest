@@ -1,6 +1,6 @@
 #include <am.h>
-#include <klib.h>
 #include <nemu.h>
+#include <string.h>
 
 #define AUDIO_FREQ_ADDR      (AUDIO_ADDR + 0x00)
 #define AUDIO_CHANNELS_ADDR  (AUDIO_ADDR + 0x04)
@@ -25,6 +25,7 @@ void __am_audio_ctrl(AM_AUDIO_CTRL_T *ctrl) {
 }
 
 void __am_audio_status(AM_AUDIO_STATUS_T *stat) {
+  stat->count = 0;
   stat->count = inl(AUDIO_COUNT_ADDR);
 }
 
@@ -40,16 +41,13 @@ void __am_audio_play(AM_AUDIO_PLAY_T *ctl) {
     if (free_space <= 0) {
       continue;
     }
-
     int chunk = (len < free_space) ? len : free_space;
     int till_end = sbuf_size - wpos;
     int n1 = (chunk < till_end) ? chunk : till_end;
-
     memcpy((void *)(uintptr_t)(AUDIO_SBUF_ADDR + wpos), src, n1);
     if (chunk > n1) {
       memcpy((void *)(uintptr_t)AUDIO_SBUF_ADDR, src + n1, chunk - n1);
     }
-
     wpos = (wpos + chunk) % sbuf_size;
     src += chunk;
     len -= chunk;

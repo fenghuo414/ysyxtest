@@ -129,9 +129,7 @@ static void reset_dut(SimState *sim) {
     sim->dut->rst = 0;
 }
 
-static uint32_t step_dut(SimState *sim) {
-    uint32_t pc_before = sim->dut->pc;
-
+static void step_dut(SimState *sim) {
     sim->dut->clk = 0;
     sim->dut->eval();
     dump_wave(sim);
@@ -139,14 +137,12 @@ static uint32_t step_dut(SimState *sim) {
     sim->dut->clk = 1;
     sim->dut->eval();
     dump_wave(sim);
-
-    return pc_before;
 }
 
 static void log_mtrace(const SimState *sim) {
 #ifdef MTRACE
     if (sim->dut->mcommit_valid) {
-        if (sim->dut->mcommit_wen) {
+        if (sim->dut->mcommit_wvalid) {
             mtrace_log("W addr=0x%08x data=0x%08x pc=0x%08x\n",
                        sim->dut->mcommit_addr,
                        sim->dut->mcommit_wdata,
@@ -163,9 +159,19 @@ static void log_mtrace(const SimState *sim) {
 #endif
 }
 
-static void step_difftest(uint32_t pc_before, const SimState *sim) {
-    if (difftest_is_enabled()) {
-        difftest_step(pc_before, sim->dut->pc, sim->dut->regs_out);
+static bool is_difftest_mmio(uint32_t addr) {
+    const uint32_t aligned_addr = addr & ~0x3u;
+    return aligned_addr == 0x10000000u ||
+           aligned_addr == 0x10000004u ||
+           aligned_addr == 0x10000008u;
+}
+
+static void step_difftest(const SimState *sim) {
+    if (difftest_is_enabled() && sim->dut->commit_valid) {
+        if (sim->dut->mcommit_valid && is_difftest_mmio(sim->dut->mcommit_addr)) {
+            difftest_set_skip_ref();
+        }
+        difftest_step(sim->dut->commit_pc, sim->dut->pc, sim->dut->regs_out);
     }
 }
 
@@ -207,9 +213,9 @@ static void run_simulation(SimState *sim) {
         device_timer_tick();
         sdb_poll();
 
-        uint32_t pc_before = step_dut(sim);
+        step_dut(sim);
         log_mtrace(sim);
-        step_difftest(pc_before, sim);
+        step_difftest(sim);
 
         sdb_after_step();
         check_watchpoints();

@@ -1,5 +1,6 @@
-#ifdef CONFIG_WATCHPOINT
+#include <common.h>
 
+#ifdef CONFIG_WATCHPOINT
 #include <isa.h>
 #include <cpu/cpu.h>
 #include "sdb.h"
@@ -100,10 +101,9 @@ void info_wp() {
 }
 
 
-void check_watchpoints() {
-#ifdef CONFIG_WATCHPOINT
+void check_watchpoints(void) {
     WP *wp = head;
-    bool triggered = false;  
+    bool triggered = false;
 
     while (wp) {
         bool success = true;
@@ -122,19 +122,19 @@ void check_watchpoints() {
             printf("Old value = 0x%x, New value = 0x%x\n",
                    wp->value, new_val);
 
-            wp->value = new_val;  
-            triggered = true;      
+            wp->value = new_val;
+            triggered = true;
         }
 
         wp = wp->next;
     }
 
-  
     if (triggered) {
         nemu_state.state = NEMU_STOP;
     }
-#endif
 }
 
 #endif
+
+
 

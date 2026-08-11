@@ -62,14 +62,11 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #ifdef CONFIG_ITRACE_COND
   if (ITRACE_COND) { log_write("%s\n", _this->logbuf); }
 #endif
-
   if (g_print_step) {
     IFDEF(CONFIG_ITRACE, puts(_this->logbuf));
   }
-
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
 }
-
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
@@ -107,8 +104,9 @@ static void execute(uint64_t n) {
 
 #ifdef CONFIG_WATCHPOINT
     check_watchpoints();
-    if (nemu_state.state != NEMU_RUNNING) break;
+
 #endif
+    if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
   }
 }

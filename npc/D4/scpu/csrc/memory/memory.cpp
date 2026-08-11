@@ -19,8 +19,6 @@ extern "C" uint32_t get_mem_top() {
     return MEM_BASE + RAM_SIZE;
 }
 
-// 根据字节使能 mask（约定从 bit0 开始连续置位：0001/0011/1111）算出本次访问的实际宽度。
-// mask 为 0（没有传宽度信息的旧调用方）时退化为按整字(4字节)处理，保持向后兼容。
 static inline int mask_width(uint8_t m) {
     for (int i = 3; i >= 0; i--)
         if (m & (1u << i)) return i + 1;
@@ -46,12 +44,9 @@ extern "C" uint32_t pmem_read(uint32_t raddr, uint8_t rmask) {
     int width = mask_width(rmask);
     if (width == 0) width = 4;
 
-    // 按实际访问宽度（1/2/4字节）判断越界，而不是固定按 4 字节校验：
-    // 否则 lbu/lh 落在有效内存最后 1~3 个字节时会被误判越界，
-    // 并且原来无条件读 offset..offset+3 在越界时还会真的读出 pmem 数组之外。
     if (raddr < MEM_BASE || raddr + (uint32_t)(width - 1) >= MEM_BASE + RAM_SIZE) {
         printf("[PMEM READ OUT OF RANGE] raddr=0x%x width=%d\n", raddr, width);
-        return 0x00100073;  // ebreak，触发 npc_trap 后由 dpi.cpp 统一打印 iringbuf
+        return 0x00100073;  
     }
     uint32_t offset = raddr - MEM_BASE;
     uint32_t val = 0;

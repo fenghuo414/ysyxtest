@@ -23,7 +23,6 @@ uint8_t* new_space(int size);
 
 typedef struct {
   const char *name;
-  // we treat ioaddr_t as paddr_t here
   paddr_t low;
   paddr_t high;
   void *space;

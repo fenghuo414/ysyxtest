@@ -21,34 +21,18 @@ int abs(int x) {
 
 int atoi(const char* nptr) {
   int x = 0;
-  int sign = 1; 
-
-  while (*nptr == ' ' || *nptr == '\t' || *nptr == '\n' || *nptr == '\r') { 
-    nptr++; 
-  }
-
-  if (*nptr == '-') {
-    sign = -1;
-    nptr++;
-  } else if (*nptr == '+') {
-    sign = 1;
-    nptr++;
-  }
-
+  while (*nptr == ' ') { nptr ++; }
   while (*nptr >= '0' && *nptr <= '9') {
-    x = x * 10 + (*nptr - '0');
-    nptr++;
+    x = x * 10 + *nptr - '0';
+    nptr ++;
   }
-  return x * sign;
+  return x;
 }
 
 void *malloc(size_t size) {
-
   if (size == 0) {
     return NULL;
   }
-
-
   const uintptr_t align = 16;
   static uintptr_t addr = 0;
   if (addr == 0) {
@@ -57,17 +41,14 @@ void *malloc(size_t size) {
   if (addr == 0 || heap.start == NULL || heap.end == NULL) {
     return NULL;
   }
-
   uintptr_t aligned = (addr + align - 1) & ~(align - 1);
   uintptr_t next_addr = aligned + size;
-
   if (next_addr > (uintptr_t)heap.end) {
 #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
     panic("Out of heap memory");
 #endif
     return NULL;
   }
-
   addr = next_addr;
   return (void *)aligned;
 }
@@ -76,3 +57,4 @@ void free(void *ptr) {
 }
 
 #endif
+

@@ -37,6 +37,10 @@ enum {
 #define immB() do { *imm = SEXT( (BITS(i,31,31) << 12) | (BITS(i,7,7)   << 11) | (BITS(i,30,25)<< 5)  | (BITS(i,11,8) << 1), 13); } while(0)
 
 static inline word_t csr_read(uint32_t csr) {
+  if (csr == 0xF11) return 0x79737978;  
+  if (csr == 0xF12) return 0x018ce1b2;  
+  if (csr == 0xF13) return 0;           
+  if (csr == 0xF14) return 0;           
   if (csr == 0x300) return cpu.csr_mstatus;
   if (csr == 0x341) return cpu.csr_mepc;
   if (csr == 0x342) return cpu.csr_mcause;
@@ -85,12 +89,11 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? ??? ????? 01101 11", lui     , U, R(rd) =imm);
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal, J,
     R(rd) = s->pc + 4; s->dnpc = s->pc + imm;
-  IFDEF(CONFIG_FTRACE, if (rd == 1) { ftrace_call(s->pc, s->dnpc); })
+  IFDEF(FTRACE_COND, if (rd == 1) { ftrace_call(s->pc, s->dnpc); })
   );
   INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr, I,
     R(rd) = s->pc + 4; s->dnpc = (src1 + imm) & ~1;
-    IFDEF(CONFIG_FTRACE, {
-      int rs1 = BITS(s->isa.inst, 19, 15);
+    IFDEF(FTRACE_COND, { int rs1 = BITS(s->isa.inst, 19, 15);
       if (rd == 0 && rs1 == 1 && imm == 0) {
         ftrace_ret(s->pc);
       } else if (rd == 1) {
@@ -159,8 +162,7 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 001 ????? 11100 11", csrrw, I, {R(rd)=csr_read(imm);csr_write(imm, src1);});
   INSTPAT("??????? ????? ????? 010 ????? 11100 11", csrrs, I, {int rs1 = BITS(INSTPAT_INST(s), 19, 15);word_t old = csr_read(imm);if (rs1 != 0) csr_write(imm, old | src1); R(rd) = old;});
   INSTPAT("0011000 00010 00000 000 00000 11100 11", mret, N, s->dnpc = cpu.csr_mepc;);
-  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = 
-    (11, s->pc));
+  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall, N, s->dnpc = isa_raise_intr(11, s->pc));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
   INSTPAT("??????? ????? ????? ??? ????? ???????", inv    , N, INV(s->pc));
   INSTPAT_END();

@@ -16,8 +16,11 @@
 #include <common.h>
 #include <utils.h>
 #include <device/alarm.h>
-#ifndef CONFIG_TARGET_AM
+
+#if !defined(CONFIG_TARGET_AM) &&  (defined(CONFIG_HAS_KEYBOARD) || defined(CONFIG_VGA_SHOW_SCREEN))
 #include <SDL2/SDL.h>
+#include <device/sdl.h>
+#define HAS_HOST_SDL_EVENTS
 #endif
 
 void init_map();
@@ -43,7 +46,7 @@ void device_update() {
 
   IFDEF(CONFIG_HAS_VGA, vga_update_screen());
 
-#ifndef CONFIG_TARGET_AM
+#ifdef HAS_HOST_SDL_EVENTS
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     switch (event.type) {
@@ -51,7 +54,6 @@ void device_update() {
         nemu_state.state = NEMU_QUIT;
         break;
 #ifdef CONFIG_HAS_KEYBOARD
-      // If a key was pressed
       case SDL_KEYDOWN:
       case SDL_KEYUP: {
         uint8_t k = event.key.keysym.scancode;
@@ -63,19 +65,23 @@ void device_update() {
       default: break;
     }
   }
-#endif
+#endif 
 }
 
 void sdl_clear_event_queue() {
-#ifndef CONFIG_TARGET_AM
+#ifdef HAS_HOST_SDL_EVENTS
   SDL_Event event;
   while (SDL_PollEvent(&event));
-#endif
+#endif 
 }
 
 void init_device() {
   IFDEF(CONFIG_TARGET_AM, ioe_init());
   init_map();
+
+#ifdef HAS_HOST_SDL_EVENTS
+  init_sdl_backend();
+#endif
 
   IFDEF(CONFIG_HAS_SERIAL, init_serial());
   IFDEF(CONFIG_HAS_TIMER, init_timer());

@@ -1,49 +1,41 @@
-TOPNAME = top
-BUILD_DIR = build
-OBJ_DIR = $(BUILD_DIR)/obj_dir
-BIN = $(OBJ_DIR)/V$(TOPNAME)
+TOPNAME := top
+BUILD_DIR := build
+.DEFAULT_GOAL := all
 
-VERILATOR = verilator
+trace ?= 0
+difftest ?= 0
+batch ?= 0
+wave ?= 0
 
-VERILATOR_FLAGS = -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC -Wno-WIDTHEXPAND -Wno-CASEINCOMPLETE \
-                  --cc --exe --build --trace-fst -Mdir $(OBJ_DIR)
+TRACE ?= $(trace)
+DIFFTEST ?= $(difftest)
+BATCH ?= $(batch)
+WAVE ?= $(wave)
 
-VSRC = $(shell find vsrc -name "*.v")
-CSRC = $(shell find csrc -name "*.cpp")
-CSRC_C = $(shell find csrc -name "*.c")
-TSRC = $(shell [ -d tool ] && find tool -name "*.c" || true)
+ITRACE ?= $(TRACE)
+MTRACE ?= $(TRACE)
+FTRACE ?= $(TRACE)
 
-HEX ?= build/mem.hex  
+# Keep separately compiled objects for each infrastructure configuration.
+CONFIG_TAG := i$(ITRACE)-m$(MTRACE)-f$(FTRACE)-d$(DIFFTEST)
+OBJ_DIR := $(BUILD_DIR)/obj_dir-$(CONFIG_TAG)
+BIN := $(OBJ_DIR)/V$(TOPNAME)
 
-all: sim
+VERILATOR := verilator
+VERILATOR_FLAGS := -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC \
+                   -Wno-WIDTHEXPAND -Wno-CASEINCOMPLETE \
+				   -Ivsrc \
+                   --cc --exe --build --trace-fst -Mdir $(OBJ_DIR)
 
-$(shell mkdir -p $(OBJ_DIR))
+VSRC := $(shell find vsrc -name "*.v")
+CSRC := $(shell find csrc -name "*.cpp")
+CSRC_C := $(shell find csrc -name "*.c")
+CSRC_H := $(shell find csrc -name "*.h") $(shell find csrc -name "*.hpp")
+TSRC := $(shell [ -d tool ] && find tool -name "*.c" || true)
 
-sim:
-	@echo "=== Compile and Simulate RTL with NVBoard ==="
-	# 可选：记录 git commit
-	# $(call git_commit, "sim RTL") 
-		$(VERILATOR) $(VERILATOR_FLAGS) \
-			--top-module $(TOPNAME) \
-			$(VSRC) $(CSRC) $(CSRC_C) $(TSRC) \
-			$(addprefix -CFLAGS , $(CXXFLAGS)) \
-			$(addprefix -LDFLAGS , $(LDFLAGS))
-	# 若 HEX 存在则运行；否则只构建可执行文件
-	@if [ -n "$(HEX)" ] && [ -f "$(HEX)" ]; then \
-		echo "Run $(BIN) with HEX=$(HEX)"; \
-		$(BIN) $(HEX) $(NPC_ARGS); \
-	else \
-		echo "Skip run: HEX file not found ($(HEX)); build only."; \
-	fi
-
-clean:
-	rm -rf $(BUILD_DIR)
-
-.PHONY: all sim clean run
-
-run: sim
-	@true
-
+HEX ?= build/mem.hex
+ELF ?=
+REF_SO ?= $(abspath ../../../nemu/build/riscv32-nemu-interpreter-so)
 
 include ../../../Makefile
 
@@ -67,11 +59,67 @@ endif
 
 ifeq ($(MTRACE),1)
 CXXFLAGS += -DMTRACE
-$(info MTRACE enabled: enable memory trace logging)
+$(info MTRACE enabled)
 endif
 
 ifeq ($(DIFFTEST),1)
 CXXFLAGS += -DDIFFTEST
 LDFLAGS += -ldl
-$(info DIFFTEST enabled: dynamic ref linkage)
+DIFFTEST_ENV := env REF_SO="$(REF_SO)"
+
+ifneq ($(filter run,$(MAKECMDGOALS)),)
+ifeq ($(wildcard $(REF_SO)),)
+$(error DIFFTEST=1 but reference shared object was not found: $(REF_SO). Build the NEMU shared reference or set REF_SO=<path>)
 endif
+endif
+
+$(info DIFFTEST enabled: REF_SO=$(REF_SO))
+else
+DIFFTEST_ENV := env -u REF_SO
+$(info DIFFTEST disabled)
+endif
+
+RUN_ARGS :=
+
+ifeq ($(BATCH),1)
+RUN_ARGS += -b
+endif
+
+ifeq ($(WAVE),1)
+RUN_ARGS += --wave
+endif
+
+ifneq ($(strip $(ELF)),)
+RUN_ARGS += --elf "$(ELF)"
+endif
+
+RUN_ARGS += $(NPC_ARGS)
+
+all: build
+
+build: $(BIN)
+
+
+$(OBJ_DIR):
+	@mkdir -p "$@"
+
+
+$(BIN): $(VSRC) $(CSRC) $(CSRC_C) $(CSRC_H) $(TSRC) Makefile | $(OBJ_DIR)
+	$(VERILATOR) $(VERILATOR_FLAGS) \
+		--top-module $(TOPNAME) \
+		$(VSRC) $(CSRC) $(CSRC_C) $(TSRC) \
+		$(addprefix -CFLAGS ,$(CXXFLAGS)) \
+		$(addprefix -LDFLAGS ,$(LDFLAGS))
+
+run: build
+	@if [ ! -f "$(HEX)" ]; then \
+		echo "NPC image not found: $(HEX)"; \
+		exit 1; \
+	fi
+	@echo "Run $(BIN) with HEX=$(HEX)"
+	@$(DIFFTEST_ENV) $(BIN) "$(HEX)" $(RUN_ARGS)
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+.PHONY: all build run clean

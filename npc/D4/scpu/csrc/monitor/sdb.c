@@ -17,10 +17,8 @@ static int sdb_enabled = 1;
 static int sdb_print_pc_after_step = 0;
 static uint32_t sdb_last_instr = 0;
 static int sdb_last_instr_valid = 0;
-static uint32_t sdb_last_pc = 0;
 
 static int sdb_si_remaining = 0;
-static int sdb_trace_on_continue = 0;
 
 extern void init_wp_pool(void);
 extern void check_watchpoints(void);
@@ -104,20 +102,11 @@ void sdb_after_step(void) {
 
     if (sdb_last_instr_valid) {
       printf("inst= 0x%08x\n", sdb_last_instr);
-#if defined(ITRACE) || defined(FTRACE)
-      trace_on_instruction(sdb_last_pc, sdb_last_instr);
-#endif
       sdb_last_instr_valid = 0;
     }
   }
 
   if (sdb_si_remaining > 0) {
-#if defined(ITRACE) || defined(FTRACE)
-    unsigned int pc_now = npc_get_pc();
-    uint32_t inst_now = rom_read(pc_now);
-    trace_on_instruction(pc_now, inst_now);
-#endif
-
     sdb_si_remaining--;
 
     if (sdb_si_remaining == 0) {
@@ -125,7 +114,6 @@ void sdb_after_step(void) {
       sdb_enabled = 1;
     } else if (sdb_si_remaining == 1) {
       unsigned int pc = npc_get_pc();
-      sdb_last_pc = pc;
       sdb_last_instr = rom_read(pc);
       sdb_last_instr_valid = 1;
       sdb_print_pc_after_step = 1;
@@ -139,13 +127,6 @@ void sdb_after_step(void) {
     sdb_print_pc_after_step = 0;
   }
 
-#if defined(ITRACE) || defined(FTRACE)
-  if (sdb_trace_on_continue && sdb_si_remaining == 0 && !sdb_print_pc_after_step) {
-    unsigned int pc_now = npc_get_pc();
-    uint32_t inst_now = rom_read(pc_now);
-    trace_on_instruction(pc_now, inst_now);
-  }
-#endif
 }
 
 void sdb_init(int argc, char **argv) {
@@ -160,9 +141,6 @@ void sdb_init(int argc, char **argv) {
 
   if (batch) {
     sdb_enabled = 0;
-#if defined(ITRACE) || defined(FTRACE)
-    sdb_trace_on_continue = 1;
-#endif
   }
 
   printf("sdb: %s\n", sdb_enabled ? "step mode enabled" : "continue mode (sdb disabled)");
@@ -196,11 +174,8 @@ void sdb_poll(void) {
         }
       }
 
-      sdb_trace_on_continue = 0;
-
       if (n == 1) {
         unsigned int pc = npc_get_pc();
-        sdb_last_pc = pc;
         sdb_last_instr = rom_read(pc);
         sdb_last_instr_valid = 1;
         sdb_print_pc_after_step = 1;
@@ -264,7 +239,6 @@ void sdb_poll(void) {
     }
 
     if (buf[0] == 'c' || buf[0] == 'C') {
-      sdb_trace_on_continue = 1;
       sdb_enabled = 0;
       free(buf);
       return;

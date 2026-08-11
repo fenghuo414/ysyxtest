@@ -95,14 +95,11 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
             total += buf_putc(&out, &remain, *fmt++);
             continue;
         }
-
         fmt++; 
-        
         if (*fmt == '\0') {
             total += buf_putc(&out, &remain, '%');
             break;
         }
-
         int width = 0;
         char pad = ' ';
         if (*fmt == '0') {
@@ -113,7 +110,6 @@ static int format_to_buf(char *out, size_t size, const char *fmt, va_list ap) {
             width = width * 10 + (*fmt - '0');
             fmt++;
         }
-
         if (*fmt == 'd') {
             int x = va_arg(ap, int);
             if (x < 0) {
