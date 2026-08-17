@@ -45,9 +45,9 @@ assign inst       = inst_reg;
 assign inst_pc    = inst_pc_reg;
 assign inst_error = inst_error_reg;
 
-assign arvalid    = (state == IF_SEND_AR);
+assign arvalid    = !rst && (state == IF_SEND_AR);
 assign rready     = (state == IF_WAIT_R);
-assign inst_valid = (state == IF_HOLD_INST);
+assign inst_valid = !rst && (state == IF_HOLD_INST);
 
 
 always @(posedge clk or posedge rst) begin
@@ -61,7 +61,6 @@ always @(posedge clk or posedge rst) begin
     end
     else begin
         case (state)
-
             IF_SEND_AR: begin
                 if (arvalid && arready) begin
                     state <= IF_WAIT_R;
