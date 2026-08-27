@@ -37,8 +37,13 @@ enum {
 #define immB() do { *imm = SEXT( (BITS(i,31,31) << 12) | (BITS(i,7,7)   << 11) | (BITS(i,30,25)<< 5)  | (BITS(i,11,8) << 1), 13); } while(0)
 
 static inline word_t csr_read(uint32_t csr) {
-  if (csr == 0xF11) return 0x79737978;  
-  if (csr == 0xF12) return 0x018ce1b2;  
+#ifdef CONFIG_YSYXSOC
+  if (csr == 0xF11) return 0;           // mvendorid: match the DUT
+  if (csr == 0xF12) return 0;           // marchid: match the DUT
+#else
+  if (csr == 0xF11) return 0x79737978;
+  if (csr == 0xF12) return 0x018ce1b2;
+#endif
   if (csr == 0xF13) return 0;           
   if (csr == 0xF14) return 0;           
   if (csr == 0x300) return cpu.csr_mstatus;

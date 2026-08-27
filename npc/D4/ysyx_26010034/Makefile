@@ -1,4 +1,3 @@
-TOPNAME := top
 BUILD_DIR := build
 .DEFAULT_GOAL := all
 
@@ -16,6 +15,10 @@ ITRACE ?= $(TRACE)
 MTRACE ?= $(TRACE)
 FTRACE ?= $(TRACE)
 
+YSYXSOC_HOME ?= $(abspath ../../../ysyxSoC)
+
+TOPNAME := ysyxSoCFull
+
 # Keep separately compiled objects for each infrastructure configuration.
 CONFIG_TAG := i$(ITRACE)-m$(MTRACE)-f$(FTRACE)-d$(DIFFTEST)
 OBJ_DIR := $(BUILD_DIR)/obj_dir-$(CONFIG_TAG)
@@ -24,16 +27,27 @@ BIN := $(OBJ_DIR)/V$(TOPNAME)
 VERILATOR := verilator
 VERILATOR_FLAGS := -Wall -Wno-UNUSEDSIGNAL -Wno-WIDTHTRUNC \
                    -Wno-WIDTHEXPAND -Wno-CASEINCOMPLETE \
+				   -Wno-PINCONNECTEMPTY -Wno-DECLFILENAME -Wno-fatal \
 				   -Ivsrc \
                    --cc --exe --build --trace-fst -Mdir $(OBJ_DIR)
 
-VSRC := $(shell find vsrc -name "*.v")
+VSRC := $(shell find vsrc -name "*.v" \
+        ! -name "memory.v" ! -name "uart.v" ! -name "xbar.v")
 CSRC := $(shell find csrc -name "*.cpp")
 CSRC_C := $(shell find csrc -name "*.c")
 CSRC_H := $(shell find csrc -name "*.h") $(shell find csrc -name "*.hpp")
 TSRC := $(shell [ -d tool ] && find tool -name "*.c" || true)
 
-HEX ?= build/mem.hex
+YSYXSOC_VSRC := $(shell find "$(YSYXSOC_HOME)/perip" -name "*.v") \
+                 $(YSYXSOC_HOME)/build/ysyxSoCFull.v
+VSRC += $(YSYXSOC_VSRC)
+VERILATOR_FLAGS += -I$(YSYXSOC_HOME)/perip/uart16550/rtl \
+                   -I$(YSYXSOC_HOME)/perip/spi/rtl \
+                   --timescale "1ns/1ns" --no-timing \
+				   --autoflush
+CXXFLAGS += -DYSYXSOC
+
+MROM_IMG ?=
 ELF ?=
 REF_SO ?= $(abspath ../../../nemu/build/riscv32-nemu-interpreter-so)
 
@@ -93,6 +107,10 @@ ifneq ($(strip $(ELF)),)
 RUN_ARGS += --elf "$(ELF)"
 endif
 
+ifneq ($(strip $(MROM_IMG)),)
+RUN_ARGS += --mrom "$(MROM_IMG)"
+endif
+
 RUN_ARGS += $(NPC_ARGS)
 
 all: build
@@ -112,12 +130,8 @@ $(BIN): $(VSRC) $(CSRC) $(CSRC_C) $(CSRC_H) $(TSRC) Makefile | $(OBJ_DIR)
 		$(addprefix -LDFLAGS ,$(LDFLAGS))
 
 run: build
-	@if [ ! -f "$(HEX)" ]; then \
-		echo "NPC image not found: $(HEX)"; \
-		exit 1; \
-	fi
-	@echo "Run $(BIN) with HEX=$(HEX)"
-	@$(DIFFTEST_ENV) $(BIN) "$(HEX)" $(RUN_ARGS)
+	@echo "Run $(BIN) with ysyxSoC MROM"
+	@$(DIFFTEST_ENV) $(BIN) $(RUN_ARGS)
 
 clean:
 	rm -rf $(BUILD_DIR)

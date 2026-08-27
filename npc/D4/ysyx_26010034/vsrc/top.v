@@ -1,8 +1,38 @@
 `include "cpu_defs.vh"
 
-module top(
+module top (
     input clk,
     input rst,
+
+    input         io_master_awready,
+    output        io_master_awvalid,
+    output [31:0] io_master_awaddr,
+    output [3:0]  io_master_awid,
+    output [7:0]  io_master_awlen,
+    output [2:0]  io_master_awsize,
+    output [1:0]  io_master_awburst,
+    input         io_master_wready,
+    output        io_master_wvalid,
+    output [31:0] io_master_wdata,
+    output [3:0]  io_master_wstrb,
+    output        io_master_wlast,
+    output        io_master_bready,
+    input         io_master_bvalid,
+    input  [1:0]  io_master_bresp,
+    input  [3:0]  io_master_bid,
+    input         io_master_arready,
+    output        io_master_arvalid,
+    output [31:0] io_master_araddr,
+    output [3:0]  io_master_arid,
+    output [7:0]  io_master_arlen,
+    output [2:0]  io_master_arsize,
+    output [1:0]  io_master_arburst,
+    output        io_master_rready,
+    input         io_master_rvalid,
+    input  [1:0]  io_master_rresp,
+    input  [31:0] io_master_rdata,
+    input         io_master_rlast,
+    input  [3:0]  io_master_rid,
 
     output [31:0] pc,
     output [31:0] regs_out[0:31],
@@ -56,6 +86,19 @@ module top(
 import "DPI-C" function void npc_trap(input int code, input int pc);
 import "DPI-C" function void npc_illegal_inst(input int pc);
 import "DPI-C" function void rom_trace_fetch(input int pc, input int inst);
+import "DPI-C" function void npc_commit(
+    input int commit_pc,
+    input int commit_npc,
+    input int skip_ref,
+    input int gpr0,  input int gpr1,  input int gpr2,  input int gpr3,
+    input int gpr4,  input int gpr5,  input int gpr6,  input int gpr7,
+    input int gpr8,  input int gpr9,  input int gpr10, input int gpr11,
+    input int gpr12, input int gpr13, input int gpr14, input int gpr15,
+    input int gpr16, input int gpr17, input int gpr18, input int gpr19,
+    input int gpr20, input int gpr21, input int gpr22, input int gpr23,
+    input int gpr24, input int gpr25, input int gpr26, input int gpr27,
+    input int gpr28, input int gpr29, input int gpr30, input int gpr31
+);
 
 wire [1:0]  pc_choose;
 wire [31:0] ifu_araddr;
@@ -102,9 +145,16 @@ wire        mem_access_valid;
 wire [31:0] csr_rdata;
 wire        trap_en;
 wire [31:0] trap_pc;
+wire [31:0] ifu_trap_pc;
 
 wire instruction_fire;
 wire instruction_commit;
+wire [31:0] instruction_npc;
+wire        instruction_skip_ref;
+wire        instruction_access_fault;
+wire        data_read_access_fault;
+wire        data_write_access_fault;
+wire        access_fault;
 wire        mem_op_valid;
 wire        mem_op_done;
 wire        rreq_valid;
@@ -150,46 +200,6 @@ wire        mem_bvalid;
 wire        mem_bready;
 wire [1:0]  mem_bresp;
 
-wire        ram_arvalid;
-wire        ram_arready;
-wire [31:0] ram_araddr;
-wire [1:0]  ram_arsize;
-wire        ram_rvalid;
-wire        ram_rready;
-wire [31:0] ram_rdata;
-wire [1:0]  ram_rresp;
-wire        ram_awvalid;
-wire        ram_awready;
-wire [31:0] ram_awaddr;
-wire [1:0]  ram_awsize;
-wire        ram_wvalid;
-wire        ram_wready;
-wire [31:0] ram_wdata;
-wire [3:0]  ram_wstrb;
-wire        ram_bvalid;
-wire        ram_bready;
-wire [1:0]  ram_bresp;
-
-wire        uart_arvalid;
-wire        uart_arready;
-wire [31:0] uart_araddr;
-wire [1:0]  uart_arsize;
-wire        uart_rvalid;
-wire        uart_rready;
-wire [31:0] uart_rdata;
-wire [1:0]  uart_rresp;
-wire        uart_awvalid;
-wire        uart_awready;
-wire [31:0] uart_awaddr;
-wire [1:0]  uart_awsize;
-wire        uart_wvalid;
-wire        uart_wready;
-wire [31:0] uart_wdata;
-wire [3:0]  uart_wstrb;
-wire        uart_bvalid;
-wire        uart_bready;
-wire [1:0]  uart_bresp;
-
 wire        clint_arvalid;
 wire        clint_arready;
 wire [31:0] clint_araddr;
@@ -210,21 +220,93 @@ wire        clint_bvalid;
 wire        clint_bready;
 wire [1:0]  clint_bresp;
 
+wire soc_read_is_clint;
+wire soc_write_is_clint;
+reg  soc_read_to_clint;
+reg  soc_write_to_clint;
+
+reg  [31:0] commit_npc;
+reg         commit_skip_ref;
+
+assign soc_read_is_clint = ((mem_araddr & 32'hffff_fffc) == `SOC_CLINT_MTIME_LO) ||
+                           ((mem_araddr & 32'hffff_fffc) == `SOC_CLINT_MTIME_HI);
+assign soc_write_is_clint = ((mem_awaddr & 32'hffff_fffc) == `SOC_CLINT_MTIME_LO) ||
+                            ((mem_awaddr & 32'hffff_fffc) == `SOC_CLINT_MTIME_HI);
+
 
 assign mem_op_valid = if_inst_valid && !if_inst_error && !dec_illegal && dec_mem_valid;
 assign rreq_valid = mem_op_valid && !dec_mem_we;
 assign wreq_valid = mem_op_valid && dec_mem_we;
 assign if_inst_ready = !mem_op_valid || mem_op_done;
-assign instruction_fire = if_inst_valid && if_inst_ready && !if_inst_error;
+assign instruction_access_fault = if_inst_valid && if_inst_error;
+assign data_read_access_fault = lsu_rvalid && lsu_rready &&
+                                (lsu_rresp != `AXI_RESP_OKAY);
+assign data_write_access_fault = lsu_bvalid && lsu_bready &&
+                                 (lsu_bresp != `AXI_RESP_OKAY);
+assign access_fault = instruction_access_fault ||
+                      data_read_access_fault ||
+                      data_write_access_fault;
+assign instruction_fire = if_inst_valid && if_inst_ready &&
+                          !if_inst_error && !access_fault;
 assign instruction_commit = instruction_fire && !dec_illegal;
 
-assign pc_choose = trap_en ? 2'b00 :  (instruction_commit && branch_taken) ? 2'b01 : 2'b10;
+// DiffTest executes normal MROM/SRAM accesses in NEMU.  Devices (UART,
+// CLINT, and any other SoC MMIO address) are synchronized from the DUT
+// instead because their behavior is provided by ysyxSoC rather than NEMU.
+assign instruction_skip_ref = dec_mem_valid &&
+                              !((alu_result >= 32'h2000_0000) &&
+                                (alu_result <  32'h2000_1000)) &&
+                              !((alu_result >= 32'h0f00_0000) &&
+                                (alu_result <  32'h0f00_2000));
+
+assign instruction_npc = trap_en ? trap_pc :
+                         branch_taken ? return1 :
+                         (if_inst_pc + 32'd4);
+
+assign ifu_trap_pc = access_fault ? 32'b0 : trap_pc;
+assign pc_choose = access_fault ? 2'b00 :
+                   trap_en ? 2'b00 :
+                   (instruction_commit && branch_taken) ? 2'b01 : 2'b10;
 assign alu_src1 = (dec_src1_sel == `SRC1_PC)   ? if_inst_pc : (dec_src1_sel == `SRC1_ZERO) ? 32'b0 : rd1;
 assign alu_src2 = (dec_src2_sel == `SRC2_IMM)  ? imm : (dec_src2_sel == `SRC2_FOUR) ? 32'd4 : rd2;
 assign data = (dec_wb_sel == `WB_MEM) ? load_data : (dec_wb_sel == `WB_CSR) ? csr_rdata : alu_result;
 
 assign we = instruction_commit && dec_reg_we;
 assign mem_access_valid = instruction_commit && dec_mem_valid;
+
+// In SoC mode only the CLINT remains inside the CPU. Every other address is
+// forwarded to ysyxSoC through the external AXI4 master port.
+assign mem_arready = soc_read_is_clint ? clint_arready : io_master_arready;
+assign mem_rvalid  = soc_read_to_clint ? clint_rvalid : io_master_rvalid;
+assign mem_rdata   = soc_read_to_clint ? clint_rdata : io_master_rdata;
+assign mem_rresp   = soc_read_to_clint ? clint_rresp : io_master_rresp;
+assign mem_awready = soc_write_is_clint ? clint_awready : io_master_awready;
+assign mem_wready  = soc_write_is_clint ? clint_wready : io_master_wready;
+assign mem_bvalid  = soc_write_to_clint ? clint_bvalid : io_master_bvalid;
+assign mem_bresp   = soc_write_to_clint ? clint_bresp : io_master_bresp;
+
+// The current core issues one beat per request. These are legal AXI4
+// transactions with LEN=0; IDs are fixed because only one request can be
+// outstanding on each direction.
+assign io_master_awvalid = mem_awvalid && !soc_write_is_clint;
+assign io_master_awaddr  = mem_awaddr;
+assign io_master_awid    = 4'b0;
+assign io_master_awlen   = 8'b0;
+assign io_master_awsize  = {1'b0, mem_awsize};
+assign io_master_awburst = 2'b01;
+assign io_master_wvalid  = mem_wvalid && !soc_write_is_clint;
+assign io_master_wdata   = mem_wdata;
+assign io_master_wstrb   = mem_wstrb;
+assign io_master_wlast   = 1'b1;
+assign io_master_bready  = mem_bready && !soc_write_to_clint;
+
+assign io_master_arvalid = mem_arvalid && !soc_read_is_clint;
+assign io_master_araddr  = mem_araddr;
+assign io_master_arid    = 4'b0;
+assign io_master_arlen   = 8'b0;
+assign io_master_arsize  = {1'b0, mem_arsize};
+assign io_master_arburst = 2'b01;
+assign io_master_rready  = mem_rready && !soc_read_to_clint;
 
 assign arvalid = mem_arvalid;
 assign arready = mem_arready;
@@ -252,7 +334,7 @@ IFU if0 (
     .rst        (rst),
 
     .pc_choose  (pc_choose),
-    .trap_pc    (trap_pc),
+    .trap_pc    (ifu_trap_pc),
     .redirect_pc(return1),
 
     .araddr     (ifu_araddr),
@@ -415,91 +497,6 @@ arbiter arbiter0 (
     .mem_bresp   (mem_bresp)
 );
 
-xbar xbar0 (
-    .clk           (clk),
-    .rst           (rst),
-
-    .mst_arvalid   (mem_arvalid),
-    .mst_arready   (mem_arready),
-    .mst_araddr    (mem_araddr),
-    .mst_arsize    (mem_arsize),
-    .mst_rvalid    (mem_rvalid),
-    .mst_rready    (mem_rready),
-    .mst_rdata     (mem_rdata),
-    .mst_rresp     (mem_rresp),
-    .mst_awvalid   (mem_awvalid),
-    .mst_awready   (mem_awready),
-    .mst_awaddr    (mem_awaddr),
-    .mst_awsize    (mem_awsize),
-    .mst_wvalid    (mem_wvalid),
-    .mst_wready    (mem_wready),
-    .mst_wdata     (mem_wdata),
-    .mst_wstrb     (mem_wstrb),
-    .mst_bvalid    (mem_bvalid),
-    .mst_bready    (mem_bready),
-    .mst_bresp     (mem_bresp),
-
-    .ram_arvalid   (ram_arvalid),
-    .ram_arready   (ram_arready),
-    .ram_araddr    (ram_araddr),
-    .ram_arsize    (ram_arsize),
-    .ram_rvalid    (ram_rvalid),
-    .ram_rready    (ram_rready),
-    .ram_rdata     (ram_rdata),
-    .ram_rresp     (ram_rresp),
-    .ram_awvalid   (ram_awvalid),
-    .ram_awready   (ram_awready),
-    .ram_awaddr    (ram_awaddr),
-    .ram_awsize    (ram_awsize),
-    .ram_wvalid    (ram_wvalid),
-    .ram_wready    (ram_wready),
-    .ram_wdata     (ram_wdata),
-    .ram_wstrb     (ram_wstrb),
-    .ram_bvalid    (ram_bvalid),
-    .ram_bready    (ram_bready),
-    .ram_bresp     (ram_bresp),
-
-    .uart_arvalid  (uart_arvalid),
-    .uart_arready  (uart_arready),
-    .uart_araddr   (uart_araddr),
-    .uart_arsize   (uart_arsize),
-    .uart_rvalid   (uart_rvalid),
-    .uart_rready   (uart_rready),
-    .uart_rdata    (uart_rdata),
-    .uart_rresp    (uart_rresp),
-    .uart_awvalid  (uart_awvalid),
-    .uart_awready  (uart_awready),
-    .uart_awaddr   (uart_awaddr),
-    .uart_awsize   (uart_awsize),
-    .uart_wvalid   (uart_wvalid),
-    .uart_wready   (uart_wready),
-    .uart_wdata    (uart_wdata),
-    .uart_wstrb    (uart_wstrb),
-    .uart_bvalid   (uart_bvalid),
-    .uart_bready   (uart_bready),
-    .uart_bresp    (uart_bresp),
-
-    .clint_arvalid (clint_arvalid),
-    .clint_arready (clint_arready),
-    .clint_araddr  (clint_araddr),
-    .clint_arsize  (clint_arsize),
-    .clint_rvalid  (clint_rvalid),
-    .clint_rready  (clint_rready),
-    .clint_rdata   (clint_rdata),
-    .clint_rresp   (clint_rresp),
-    .clint_awvalid (clint_awvalid),
-    .clint_awready (clint_awready),
-    .clint_awaddr  (clint_awaddr),
-    .clint_awsize  (clint_awsize),
-    .clint_wvalid  (clint_wvalid),
-    .clint_wready  (clint_wready),
-    .clint_wdata   (clint_wdata),
-    .clint_wstrb   (clint_wstrb),
-    .clint_bvalid  (clint_bvalid),
-    .clint_bready  (clint_bready),
-    .clint_bresp   (clint_bresp)
-);
-
 csr csr0 (
     .clk          (clk),
     .rst          (rst),
@@ -521,55 +518,22 @@ csr csr0 (
     .csr_mcycleh  (csr_mcycleh)
 );
 
-memory memory0 (
-    .clk     (clk),
-    .rst     (rst),
-    .arvalid (ram_arvalid),
-    .arready (ram_arready),
-    .araddr  (ram_araddr),
-    .arsize  (ram_arsize),
-    .rvalid  (ram_rvalid),
-    .rready  (ram_rready),
-    .rdata   (ram_rdata),
-    .rresp   (ram_rresp),
-    .awvalid (ram_awvalid),
-    .awready (ram_awready),
-    .awaddr  (ram_awaddr),
-    .awsize  (ram_awsize),
-    .wvalid  (ram_wvalid),
-    .wready  (ram_wready),
-    .wdata   (ram_wdata),
-    .wstrb   (ram_wstrb),
-    .bvalid  (ram_bvalid),
-    .bready  (ram_bready),
-    .bresp   (ram_bresp)
-);
+assign clint_arvalid = mem_arvalid && soc_read_is_clint;
+assign clint_araddr  = mem_araddr;
+assign clint_arsize  = mem_arsize;
+assign clint_rready  = mem_rready && soc_read_to_clint;
+assign clint_awvalid = mem_awvalid && soc_write_is_clint;
+assign clint_awaddr  = mem_awaddr;
+assign clint_awsize  = mem_awsize;
+assign clint_wvalid  = mem_wvalid && soc_write_is_clint;
+assign clint_wdata   = mem_wdata;
+assign clint_wstrb   = mem_wstrb;
+assign clint_bready  = mem_bready && soc_write_to_clint;
 
-uart uart0 (
-    .clk     (clk),
-    .rst     (rst),
-    .arvalid (uart_arvalid),
-    .arready (uart_arready),
-    .araddr  (uart_araddr),
-    .arsize  (uart_arsize),
-    .rvalid  (uart_rvalid),
-    .rready  (uart_rready),
-    .rdata   (uart_rdata),
-    .rresp   (uart_rresp),
-    .awvalid (uart_awvalid),
-    .awready (uart_awready),
-    .awaddr  (uart_awaddr),
-    .awsize  (uart_awsize),
-    .wvalid  (uart_wvalid),
-    .wready  (uart_wready),
-    .wdata   (uart_wdata),
-    .wstrb   (uart_wstrb),
-    .bvalid  (uart_bvalid),
-    .bready  (uart_bready),
-    .bresp   (uart_bresp)
-);
-
-clint clint0 (
+clint #(
+    .MTIME_LO_ADDR (`SOC_CLINT_MTIME_LO),
+    .MTIME_HI_ADDR (`SOC_CLINT_MTIME_HI)
+) clint0 (
     .clk     (clk),
     .rst     (rst),
     .arvalid (clint_arvalid),
@@ -595,8 +559,23 @@ clint clint0 (
 
 always @(posedge clk or posedge rst) begin
     if (rst) begin
+        soc_read_to_clint  <= 1'b0;
+        soc_write_to_clint <= 1'b0;
+    end
+    else begin
+        if (mem_arvalid && mem_arready)
+            soc_read_to_clint <= soc_read_is_clint;
+        if (mem_awvalid && mem_awready)
+            soc_write_to_clint <= soc_write_is_clint;
+    end
+end
+
+always @(posedge clk or posedge rst) begin
+    if (rst) begin
         commit_valid  <= 1'b0;
         commit_pc     <= 32'b0;
+        commit_npc    <= 32'b0;
+        commit_skip_ref <= 1'b0;
         mcommit_valid <= 1'b0;
         mcommit_wvalid <= 1'b0;
         mcommit_pc    <= 32'b0;
@@ -607,8 +586,11 @@ always @(posedge clk or posedge rst) begin
     end
     else begin
         commit_valid <= instruction_commit;
-        if (instruction_commit)
+        if (instruction_commit) begin
             commit_pc <= if_inst_pc;
+            commit_npc <= instruction_npc;
+            commit_skip_ref <= instruction_skip_ref;
+        end
 
         mcommit_valid <= mem_access_valid;
         mcommit_wvalid <= mem_access_valid && dec_mem_we;
@@ -622,6 +604,23 @@ end
 
 always @(posedge clk or posedge rst) begin
     if (!rst) begin
+        // commit_valid is delayed by one cycle.  Therefore regs_out already
+        // contains the writeback result of the committed instruction here.
+        if (commit_valid)
+            npc_commit(
+                commit_pc,
+                commit_npc,
+                {31'b0, commit_skip_ref},
+                regs_out[0],  regs_out[1],  regs_out[2],  regs_out[3],
+                regs_out[4],  regs_out[5],  regs_out[6],  regs_out[7],
+                regs_out[8],  regs_out[9],  regs_out[10], regs_out[11],
+                regs_out[12], regs_out[13], regs_out[14], regs_out[15],
+                regs_out[16], regs_out[17], regs_out[18], regs_out[19],
+                regs_out[20], regs_out[21], regs_out[22], regs_out[23],
+                regs_out[24], regs_out[25], regs_out[26], regs_out[27],
+                regs_out[28], regs_out[29], regs_out[30], regs_out[31]
+            );
+
         if (ifu_rvalid && ifu_rready)
             rom_trace_fetch(ifu_araddr, ifu_rdata);
 

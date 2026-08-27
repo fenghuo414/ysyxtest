@@ -58,6 +58,7 @@ wire r_fire;
 wire aw_fire;
 wire w_fire;
 wire b_fire;
+wire [31:0] lane_aligned_rdata;
 
 assign arvalid = (state == LSU_IDLE) && rreq_valid;
 assign rready  = (state == LSU_READ_RESP) && rreq_valid;
@@ -70,6 +71,7 @@ assign r_fire  = rvalid && rready;
 assign aw_fire = awvalid && awready;
 assign w_fire  = wvalid && wready;
 assign b_fire  = bvalid && bready;
+assign lane_aligned_rdata = rdata >> {saved_addr[1:0], 3'b000};
 
 assign op_done = r_fire || b_fire;
 
@@ -84,12 +86,14 @@ always @(*) begin
 
     case (size)
         `MEM_BYTE: begin
-            wdata = {24'b0, store_data[7:0]};
-            wstrb = 4'b0001;
+            wdata = {24'b0, store_data[7:0]} <<
+                    {effective_addr[1:0], 3'b000};
+            wstrb = 4'b0001 << effective_addr[1:0];
         end
         `MEM_HALF: begin
-            wdata = {16'b0, store_data[15:0]};
-            wstrb = 4'b0011;
+            wdata = {16'b0, store_data[15:0]} <<
+                    {effective_addr[1:0], 3'b000};
+            wstrb = 4'b0011 << effective_addr[1:0];
         end
         default: begin
             wdata = store_data;
@@ -103,13 +107,19 @@ always @(*) begin
         if (rvalid) begin
             case (saved_size)
                 `MEM_BYTE: begin
-                    load_data = saved_unsigned ? {24'b0, rdata[7:0]} : {{24{rdata[7]}}, rdata[7:0]};
+                    load_data = saved_unsigned
+                              ? {24'b0, lane_aligned_rdata[7:0]}
+                              : {{24{lane_aligned_rdata[7]}},
+                                 lane_aligned_rdata[7:0]};
                 end
                 `MEM_HALF: begin
-                    load_data = saved_unsigned ? {16'b0, rdata[15:0]} : {{16{rdata[15]}}, rdata[15:0]};
+                    load_data = saved_unsigned
+                              ? {16'b0, lane_aligned_rdata[15:0]}
+                              : {{16{lane_aligned_rdata[15]}},
+                                 lane_aligned_rdata[15:0]};
                 end
                 default: begin
-                    load_data = rdata;
+                    load_data = lane_aligned_rdata;
                 end
             endcase
         end

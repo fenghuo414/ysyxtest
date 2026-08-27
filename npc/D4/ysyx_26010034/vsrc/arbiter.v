@@ -7,6 +7,7 @@ module arbiter (
     input  wire        ifu_arvalid,
     output wire        ifu_arready,
     input  wire [31:0] ifu_araddr,
+
     output wire        ifu_rvalid,
     input  wire        ifu_rready,
     output wire [31:0] ifu_rdata,
@@ -16,6 +17,7 @@ module arbiter (
     output wire        lsu_arready,
     input  wire [31:0] lsu_araddr,
     input  wire [1:0]  lsu_arsize,
+
     output wire        lsu_rvalid,
     input  wire        lsu_rready,
     output wire [31:0] lsu_rdata,
@@ -25,10 +27,12 @@ module arbiter (
     output wire        lsu_awready,
     input  wire [31:0] lsu_awaddr,
     input  wire [1:0]  lsu_awsize,
+
     input  wire        lsu_wvalid,
     output wire        lsu_wready,
     input  wire [31:0] lsu_wdata,
     input  wire [3:0]  lsu_wstrb,
+    
     output wire        lsu_bvalid,
     input  wire        lsu_bready,
     output wire [1:0]  lsu_bresp,
@@ -37,6 +41,7 @@ module arbiter (
     input  wire        mem_arready,
     output wire [31:0] mem_araddr,
     output wire [1:0]  mem_arsize,
+
     input  wire        mem_rvalid,
     output wire        mem_rready,
     input  wire [31:0] mem_rdata,
@@ -46,10 +51,12 @@ module arbiter (
     input  wire        mem_awready,
     output wire [31:0] mem_awaddr,
     output wire [1:0]  mem_awsize,
+
     output wire        mem_wvalid,
     input  wire        mem_wready,
     output wire [31:0] mem_wdata,
     output wire [3:0]  mem_wstrb,
+    
     input  wire        mem_bvalid,
     output wire        mem_bready,
     input  wire [1:0]  mem_bresp
@@ -89,7 +96,6 @@ assign mem_rready = (state == ARB_WAIT_LSU_R) ? lsu_rready :
 assign mem_ar_fire = mem_arvalid && mem_arready;
 assign mem_r_fire  = mem_rvalid && mem_rready;
 
-// Only the LSU writes, so the write channels do not need arbitration.
 assign mem_awvalid = lsu_awvalid;
 assign lsu_awready = mem_awready;
 assign mem_awaddr  = lsu_awaddr;

@@ -53,7 +53,7 @@ assign inst_valid = !rst && (state == IF_HOLD_INST);
 always @(posedge clk or posedge rst) begin
     if (rst) begin
         state          <= IF_SEND_AR;
-        pc_reg         <= 32'h80000000;
+        pc_reg         <= 32'h30000000;
 
         inst_reg       <= 32'b0;
         inst_pc_reg    <= 32'b0;
@@ -85,7 +85,7 @@ always @(posedge clk or posedge rst) begin
 
             default: begin
                 state  <= IF_SEND_AR;
-                pc_reg <= 32'h8000_0000;
+                pc_reg <= 32'h3000_0000;
             end
 
         endcase

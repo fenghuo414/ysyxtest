@@ -13,7 +13,7 @@ void __am_timer_init() {
 }
 
 void __am_timer_uptime(AM_TIMER_UPTIME_T *uptime) {
-  const uint32_t RTC_ADDR_LO = 0x10000004u;
+  const uint32_t RTC_ADDR_LO = 0x0200bff8u;
   uint64_t us = read_time(RTC_ADDR_LO);
   uptime->us = us;
 }

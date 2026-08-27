@@ -1,6 +1,9 @@
 `include "cpu_defs.vh"
 
-module clint (
+module clint #(
+    parameter [31:0] MTIME_LO_ADDR = `CLINT_MTIME_LO,
+    parameter [31:0] MTIME_HI_ADDR = `CLINT_MTIME_HI
+) (
     input  wire        clk,
     input  wire        rst,
 
@@ -87,14 +90,14 @@ always @(posedge clk or posedge rst) begin
 
         if (ar_fire) begin
             case (araddr & 32'hffff_fffc)
-                `CLINT_MTIME_LO: begin
+                MTIME_LO_ADDR: begin
                     rdata_reg      <= mtime[31:0];
                     rresp_reg      <= `AXI_RESP_OKAY;
                     mtime_snapshot <= mtime;
                     snapshot_valid <= 1'b1;
                 end
 
-                `CLINT_MTIME_HI: begin
+                MTIME_HI_ADDR: begin
                     rdata_reg      <= snapshot_valid ? mtime_snapshot[63:32] : mtime[63:32];
                     rresp_reg      <= `AXI_RESP_OKAY;
                     snapshot_valid <= 1'b0;

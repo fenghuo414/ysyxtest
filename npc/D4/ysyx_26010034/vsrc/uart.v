@@ -8,6 +8,7 @@ module uart (
     output wire        arready,
     input  wire [31:0] araddr,
     input  wire [1:0]  arsize,
+
     output wire        rvalid,
     input  wire        rready,
     output wire [31:0] rdata,
@@ -17,10 +18,12 @@ module uart (
     output wire        awready,
     input  wire [31:0] awaddr,
     input  wire [1:0]  awsize,
+
     input  wire        wvalid,
     output wire        wready,
     input  wire [31:0] wdata,
     input  wire [3:0]  wstrb,
+    
     output wire        bvalid,
     input  wire        bready,
     output wire [1:0]  bresp
@@ -66,9 +69,7 @@ assign aw_fire = awvalid && awready;
 assign w_fire  = wvalid && wready;
 assign b_fire  = bvalid && bready;
 
-assign write_fire = !bvalid_reg &&
-                    (aw_hold_valid || aw_fire) &&
-                    (w_hold_valid || w_fire);
+assign write_fire = !bvalid_reg &&(aw_hold_valid || aw_fire) && (w_hold_valid || w_fire);
 assign write_addr = aw_fire ? awaddr : awaddr_reg;
 assign write_data = w_fire ? wdata : wdata_reg;
 assign write_strb = w_fire ? wstrb : wstrb_reg;

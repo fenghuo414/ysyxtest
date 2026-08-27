@@ -20,7 +20,7 @@
 
 __EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction) {
   if (direction == DIFFTEST_TO_REF) {
-    if (in_pmem(addr)) {
+    if (in_pmem_range(addr, n)) {
       memcpy(guest_to_host(addr), buf, n);
       return;
     }
@@ -30,7 +30,7 @@ __EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction)
     return;
   }
 
-  if (in_pmem(addr)) {
+  if (in_pmem_range(addr, n)) {
     memcpy(buf, guest_to_host(addr), n);
     return;
   }

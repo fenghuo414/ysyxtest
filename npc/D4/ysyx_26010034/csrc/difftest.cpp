@@ -30,18 +30,11 @@ static void dump_regs(const uint32_t *regs) {
   }
 }
 
-extern "C" uint32_t pmem_read(uint32_t raddr, uint8_t rmask);
-extern "C" size_t rom_image_size(void);
+static constexpr uint32_t MROM_BASE = 0x20000000u;
+static constexpr size_t MROM_SIZE = 0x1000u;
 
-static void npc_memcpy_from_pmem(uint32_t addr, void *buf, size_t n) {
-  uint8_t *dst = (uint8_t *)buf;
-  for (size_t i = 0; i < n; i += 4) {
-    uint32_t val = pmem_read(addr + (uint32_t)i, 0xF); 
-    size_t remain = n - i;
-    size_t copy = remain < 4 ? remain : 4;
-    memcpy(dst + i, &val, copy);
-  }
-}
+extern "C" const uint8_t *mrom_data(void);
+extern "C" size_t mrom_image_size(void);
 
 void difftest_init(const char *ref_so, size_t img_size) {
   if (!ref_so || ref_so[0] == '\0') {
@@ -65,16 +58,36 @@ void difftest_init(const char *ref_so, size_t img_size) {
   ref_difftest_init(0);
 
   if (img_size == 0) {
-    img_size = rom_image_size();
+    img_size = mrom_image_size();
   }
-  if (img_size > 0) {
 
-    size_t copy_size = (img_size + 0xFFFFu) & ~(size_t)0xFFFFu;
-    void *buf = malloc(copy_size);
-    assert(buf);
-    npc_memcpy_from_pmem(0x80000000u, buf, copy_size);
-    ref_difftest_memcpy(0x80000000u, buf, copy_size, DIFFTEST_TO_REF);
-    free(buf);
+  if (img_size > MROM_SIZE) {
+    fprintf(
+        stderr,
+        "difftest: MROM image too large: "
+        "%zu bytes, maximum is %zu bytes\n",
+        img_size,
+        MROM_SIZE
+    );
+
+    exit(1);
+  }
+
+  if (img_size > 0) {
+    ref_difftest_memcpy(
+        MROM_BASE,
+        const_cast<uint8_t *>(mrom_data()),
+        MROM_SIZE,
+        DIFFTEST_TO_REF
+    );
+
+    printf(
+        "difftest: copied %zu MROM bytes "
+        "(%zu-byte image) to reference at 0x%08x\n",
+        MROM_SIZE,
+        img_size,
+        MROM_BASE
+    );
   }
 
   difftest_enabled = 1;
@@ -94,7 +107,7 @@ void difftest_step(uint32_t pc, uint32_t npc, const uint32_t *regs) {
 
   if (!difftest_ref_synced) {
     npc_cpu_state_t dut_boot = {0};
-    dut_boot.pc = (pc >= 0x80000000u) ? pc : 0x80000000u;
+    dut_boot.pc = pc;
     ref_difftest_regcpy(&dut_boot, DIFFTEST_TO_REF);
     difftest_ref_synced = 1;
   }

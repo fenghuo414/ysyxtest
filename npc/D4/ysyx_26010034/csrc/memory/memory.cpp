@@ -7,8 +7,9 @@
 
 extern "C" void difftest_set_skip_ref(void);
 
-static const uint32_t MEM_BASE = 0x80000000;
+static const uint32_t MEM_BASE = 0x20000000;
 static const uint32_t RAM_SIZE = 128*1024*1024;
+
 static uint8_t pmem[RAM_SIZE];                 
 
 extern "C" void mtrace_set_runtime_enabled(int enabled) {
