@@ -62,6 +62,20 @@ copy_rodata:
 
 copy_rodata_done:
 
+  la t0, __data_extra_load_start
+  la t1, __data_extra_start
+  la t2, __data_extra_end
+
+copy_data_extra:
+  beq  t1, t2, copy_data_extra_done
+  lw   a0, 0(t0)
+  sw   a0, 0(t1)
+  addi t0, t0, 4
+  addi t1, t1, 4
+  j    copy_data_extra
+
+copy_data_extra_done:
+
   la t0, _data_load_start
   la t1, _data_start
   la t2, _data_end

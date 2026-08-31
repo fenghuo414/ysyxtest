@@ -1,9 +1,12 @@
 AM_SRCS :=  riscv/ysyxsoc/trm.c \
-            riscv/npc/ioe.c  \
+            riscv/ysyxsoc/ioe.c  \
 			riscv/npc/timer.c  \
-			riscv/npc/input.c  \
+			riscv/ysyxsoc/input.c  \
+			riscv/ysyxsoc/gpu.c  \
 			riscv/npc/cte.c \
-            riscv/npc/trap.S 
+            riscv/npc/trap.S \
+			platform/dummy/vme.c \
+            platform/dummy/mpe.c
 
            
 

@@ -26,7 +26,8 @@ module csr (
 always @(*) begin
     case (csr_addr)
         12'hF11: csr_rdata = 32'h79737978; // mvendorid
-        12'hF12: csr_rdata = 32'h018ce1b2; // marchid
+       // 12'hF12: csr_rdata = 32'h018ce1b2; // marchid
+        12'hF12: csr_rdata = 32'h26010034;
         12'hF13: csr_rdata = 32'b0; // mimpid
         12'hF14: csr_rdata = 32'b0; // mhartid
         12'h300: csr_rdata = csr_mstatus;

@@ -2,6 +2,9 @@
 #include "verilated.h"
 #include "verilated_fst_c.h"
 
+#ifdef NVBOARD
+#include <nvboard.h>
+#endif
 #include <cstdint>
 #include <cstdlib>
 #include <cstdio>
@@ -12,6 +15,9 @@
 #include "monitor/iringbuf.h"
 #include "difftest.h"
 using SimTop = VysyxSoCFull;
+#ifdef NVBOARD
+void nvboard_bind_all_pins(SimTop *top);
+#endif
 
 extern "C" void init_mrom(const char *filename);
 extern "C" void init_flash(const char *filename);
@@ -151,26 +157,25 @@ static void reset_dut(SimState *sim) {
     sim->dut->clock = 0;
     sim->dut->reset = 1;
 
+#ifndef NVBOARD
     sim->dut->externalPins_gpio_in = 0;
-    sim->dut->externalPins_ps2_clk = 0;
-    sim->dut->externalPins_ps2_data = 0;
-    sim->dut->externalPins_uart_rx = 0;
 
- 
+    sim->dut->externalPins_ps2_clk = 1;
+    sim->dut->externalPins_ps2_data = 1;
+    sim->dut->externalPins_uart_rx = 1;
+#else
+
+    nvboard_update();
+#endif
+
     for (int i = 0; i < 15; i++) {
         sim->dut->clock = 0;
         sim->dut->eval();
-
-        if (sim->wave != nullptr) {
-            sim->wave->dump(sim->time++);
-        }
+        dump_wave(sim);
 
         sim->dut->clock = 1;
         sim->dut->eval();
-
-        if (sim->wave != nullptr) {
-            sim->wave->dump(sim->time++);
-        }
+        dump_wave(sim);
     }
 
     sim->dut->reset = 0;
@@ -259,7 +264,10 @@ static void run_simulation(SimState *sim) {
         device_timer_tick();
 
         sdb_poll();
-
+        
+        #ifdef NVBOARD
+            nvboard_update();
+        #endif
         step_dut(sim);
 
         process_difftest_commit();
@@ -280,7 +288,9 @@ static void close_sim(SimState *sim) {
         delete sim->wave;
         sim->wave = nullptr;
     }
-
+    #ifdef NVBOARD
+    nvboard_quit();
+    #endif
     trace_close();
 
     if (sim->dut != nullptr) {
@@ -315,6 +325,10 @@ int main(int argc, char **argv) {
 
     sim.dut = new SimTop;
     top = sim.dut;
+    #ifdef NVBOARD
+    nvboard_bind_all_pins(sim.dut);
+    nvboard_init();
+    #endif
 
     if (args.wave_enabled || getenv("WAVE") != nullptr) {
         init_wave(&sim);

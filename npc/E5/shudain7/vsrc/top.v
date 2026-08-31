@@ -15,8 +15,6 @@ module top(
 );
 
 
-    //同步 PS2 时钟
-
     reg ps2_d0 = 0, ps2_d1 = 0;
     wire ps2_negedge = ps2_d1 & ~ps2_d0;
 
@@ -26,7 +24,6 @@ module top(
     end
 
    
-    //  接收一帧
  
     reg [7:0] scan_code = 0;
     reg [3:0] bit_cnt = 0;
@@ -53,7 +50,6 @@ module top(
         end
     end
 
-    //  按下 / 松开检测
   
     reg prev_f0 = 0;
     reg key_down = 0;
@@ -75,17 +71,12 @@ module top(
             end
         end
 
-        // 上升沿计数
         if(key_down && !key_prev)
             key_count <= key_count + 1;
 
     key_prev <= key_down;
              
     end
-
-
-    // ASCII
-
     reg [7:0] ascii = 8'h00;
 
     always @(*) begin
@@ -112,9 +103,6 @@ module top(
         endcase
     end
 
-  
-    // 5. 显示
-  
 
     always @(*) begin
         if(key_down) begin
