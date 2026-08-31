@@ -42,6 +42,58 @@ module EF_PSRAM_CTRL_wb (
     localparam  ST_IDLE = 1'b0,
                 ST_WAIT = 1'b1;
 
+    localparam [1:0] QPI_INIT_WAIT = 2'd0,
+                     QPI_INIT_SEND = 2'd1,
+                     QPI_INIT_DONE = 2'd2;
+
+    reg [1:0] qpi_init_state;
+    reg       qpi_init_sck;
+    reg [2:0] qpi_init_counter;
+
+    wire [7:0] qpi_init_cmd = 8'h35;
+    wire       qpi_ready = (qpi_init_state == QPI_INIT_DONE);
+    wire       qpi_init_ce_n = (qpi_init_state != QPI_INIT_SEND);
+    wire [3:0] qpi_init_dout = {3'b000, qpi_init_cmd[7-qpi_init_counter]};
+    wire [3:0] qpi_init_douten = 4'b0001;
+
+    always @(posedge clk_i or posedge rst_i) begin
+        if (rst_i) begin
+            qpi_init_state   <= QPI_INIT_WAIT;
+            qpi_init_sck     <= 1'b0;
+            qpi_init_counter <= 3'd0;
+        end
+        else begin
+            case (qpi_init_state)
+                QPI_INIT_WAIT: begin
+                    qpi_init_sck <= ~qpi_init_sck;
+                    if (qpi_init_sck) begin
+                        qpi_init_state   <= QPI_INIT_SEND;
+                        qpi_init_sck     <= 1'b0;
+                        qpi_init_counter <= 3'd0;
+                    end
+                end
+
+                QPI_INIT_SEND: begin
+                    qpi_init_sck <= ~qpi_init_sck;
+                    if (qpi_init_sck) begin
+                        if (qpi_init_counter == 3'd7) begin
+                            qpi_init_state   <= QPI_INIT_DONE;
+                            qpi_init_sck     <= 1'b0;
+                            qpi_init_counter <= 3'd0;
+                        end
+                        else
+                            qpi_init_counter <= qpi_init_counter + 3'd1;
+                    end
+                end
+
+                default: begin
+                    qpi_init_state <= QPI_INIT_DONE;
+                    qpi_init_sck <= 1'b0;
+                end
+            endcase
+        end
+    end
+
     wire        mr_sck;
     wire        mr_ce_n;
     wire [3:0]  mr_din;
@@ -63,7 +115,7 @@ module EF_PSRAM_CTRL_wb (
     //wire        doe;
 
     // WB Control Signals
-    wire        wb_valid        =   cyc_i & stb_i;
+    wire        wb_valid        =   qpi_ready & cyc_i & stb_i;
     wire        wb_we           =   we_i & wb_valid;
     wire        wb_re           =   ~we_i & wb_valid;
     //wire[3:0]   wb_byte_sel     =   sel_i & {4{wb_we}};
@@ -161,12 +213,13 @@ module EF_PSRAM_CTRL_wb (
         .douten(mw_doe)
     );
 
-    assign sck  = wb_we ? mw_sck  : mr_sck;
-    assign ce_n = wb_we ? mw_ce_n : mr_ce_n;
-    assign dout = wb_we ? mw_dout : mr_dout;
-    assign douten  = wb_we ? {4{mw_doe}}  : {4{mr_doe}};
+    assign sck  = qpi_ready ? (wb_we ? mw_sck  : mr_sck)  : qpi_init_sck;
+    assign ce_n = qpi_ready ? (wb_we ? mw_ce_n : mr_ce_n) : qpi_init_ce_n;
+    assign dout = qpi_ready ? (wb_we ? mw_dout : mr_dout) : qpi_init_dout;
+    assign douten = qpi_ready ? (wb_we ? {4{mw_doe}} : {4{mr_doe}})
+                               : qpi_init_douten;
 
     assign mw_din = din;
     assign mr_din = din;
-    assign ack_o = wb_we ? mw_done :mr_done ;
+    assign ack_o = qpi_ready && (wb_we ? mw_done : mr_done);
 endmodule
